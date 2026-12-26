@@ -1,0 +1,17 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}mark all dmails read{% endblock %}
+{% block content %}
+<h4>Mark all dmails as read?</h4>
+<p>This will mark all of your dmails as read. This cannot be undone.</p>
+
+<form method="post" action="/dmail/mark_all_read/">
+  {% csrf_token %}
+  <button type="submit" name="commit" value="Yes">Yes</button>
+  <a href="/dmail/inbox/">No</a>
+</form>
+{% endblock %}
+
+{% block subnavbar %}
+<li><a href="/dmail/inbox/">Inbox</a></li>
+<li><a href="/dmail/compose/">Compose</a></li>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}moderate comments{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_comment_footer.html" %}{% endblock %}
+{% block content %}
+<div id="comment-moderate">
+  <h2>Moderate Comments</h2>
+  {% if comments %}
+  <form method="post" action="/comment/moderate/">
+    {% csrf_token %}
+    <table class="ban-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th>Author</th>
+          <th>Body</th>
+        </tr>
+      </thead>
+      <tfoot>
+        <tr>
+          <td colspan="3">
+            <button type="button" onclick="document.querySelectorAll('#comment-moderate input.c').forEach(i => { i.checked = true; highlight_comment_row(i); }); return false;">Select All</button>
+            <button type="button" onclick="document.querySelectorAll('#comment-moderate input.c').forEach(i => { i.checked = !i.checked; highlight_comment_row(i); }); return false;">Invert Selection</button>
+            <button type="submit" name="commit" value="Approve">Approve</button>
+            <button type="submit" name="commit" value="Delete">Delete</button>
+          </td>
+        </tr>
+      </tfoot>
+      <tbody>
+        {% for c in comments %}
+        <tr>
+          <td><input type="checkbox" class="c" name="c[{{ c.id }}]" onclick="highlight_comment_row(this)"></td>
+          <td>
+            {% if c.author %}<a href="/user/{{ c.author.username }}/">{{ c.author.username }}</a>{% else %}Anonymous{% endif %}
+          </td>
+          <td><a href="/post/{{ c.post_id }}/#c{{ c.id }}">{{ c.body|truncatechars:200 }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </form>
+  <script>
+    function highlight_comment_row(checkbox) {
+      var row = checkbox.parentNode.parentNode;
+      if (row.dataset.originalClass === undefined) {
+        row.dataset.originalClass = row.className;
+      }
+      row.className = checkbox.checked ? "highlight" : row.dataset.originalClass;
+    }
+  </script>
+  {% else %}
+  <p>No comments are flagged for moderation.</p>
+  {% endif %}
+</div>
+{% endblock %}

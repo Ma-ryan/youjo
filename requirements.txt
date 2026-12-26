@@ -1,0 +1,26 @@
+# Web Framework & Core
+django>=5.1,<6.0
+
+# High-Performance JSON & Runtime
+orjson>=3.10.0
+granian[all]>=1.6.0
+
+# Static file serving (ASGI-compatible; no Nginx required in development)
+whitenoise>=6.7.0
+
+# Database Driver (Psycopg 3 with C extensions + connection pool)
+psycopg[c]>=3.2.0
+psycopg-pool>=3.2.0
+
+# Shared Cache (Redis with hiredis C parser)
+redis[hiredis]>=5.0.0
+
+# Image Processing Pipeline (2.x API: pyvips.Image.thumbnail_image etc.)
+pyvips>=2.2.0,<3.0
+
+# Testing & Benchmarking
+pytest>=8.0.0
+pytest-django>=4.8.0
+pytest-benchmark>=4.0.0
+httpx>=0.27.0
+model-bakery>=1.18.0

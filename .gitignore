@@ -1,0 +1,50 @@
+# --- Python -----------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.benchmarks/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# --- Virtual environments ---------------------------------------------
+.venv/
+venv/
+env/
+ENV/
+
+# --- Django & local config --------------------------------------------
+# Local env files (keep .env.example versioned)
+.env
+.env.*
+!.env.example
+# Collected static assets (regenerate with `manage.py collectstatic`)
+staticfiles/
+# Local database dumps / sqlite files (if any)
+*.sqlite3
+*.sqlite3-journal
+*.sql
+*.dump
+
+# --- Media uploads & generated derivatives ----------------------------
+# Never version user/test uploads, samples, previews, JPEGs, frames, inlines, or temp files
+media/
+
+# --- Logs, scratch & OS/editor files ----------------------------------
+*.log
+/tmp/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

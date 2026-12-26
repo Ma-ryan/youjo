@@ -1,0 +1,76 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}report: {{ report_title|lower }}{% endblock %}
+{% block content %}
+<div id="report-common">
+  <h4>Report {{ report_title }}</h4>
+
+  <div>
+    <form method="get" action="{{ form_action }}">
+      <table width="100%">
+        <tfoot>
+          <tr>
+            <td colspan="2"><button type="submit">Search</button></td>
+          </tr>
+        </tfoot>
+        <tbody>
+          <tr>
+            <th width="15%"><label for="start_date">Start Date</label></th>
+            <td width="85%"><input type="text" name="start_date" id="start_date" size="10" value="{{ start_date|date:'Y-m-d' }}"></td>
+          </tr>
+          <tr>
+            <th><label for="end_date">End Date</label></th>
+            <td><input type="text" name="end_date" id="end_date" size="10" value="{{ end_date|date:'Y-m-d' }}"></td>
+          </tr>
+          <tr>
+            <th><label for="limit">Limit</label></th>
+            <td><input type="text" name="limit" id="limit" size="5" value="{{ limit }}"></td>
+          </tr>
+          <tr>
+            <th><label for="level">Level</label></th>
+            <td>
+              <select name="level" id="level">
+                <option value=""{% if not level %} selected{% endif %}>Any</option>
+                {% for value, label in level_choices %}
+                <option value="{{ value }}"{% if level and level|stringformat:"s" == value|stringformat:"s" %} selected{% endif %}>{{ label }} ({{ value }})</option>
+                {% endfor %}
+              </select>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </form>
+
+    <table width="100%" class="highlightable">
+      <thead>
+        <tr>
+          <th width="15%">User</th>
+          <th width="10%">Changes</th>
+          <th width="75%">Percentage</th>
+        </tr>
+      </thead>
+      <tfoot>
+        <tr>
+          <td>Total</td>
+          <td>{{ total }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+      <tbody>
+        {% for u in users %}
+        <tr class="{% cycle 'even' 'odd' %}">
+          <td>{% if u.user_href %}<a href="{{ u.user_href }}">{{ u.name }}</a>{% else %}{{ u.name }}{% endif %}</td>
+          <td>{% if u.change_href %}<a href="{{ u.change_href }}">{{ u.change_count }}</a>{% else %}{{ u.change_count }}{% endif %}</td>
+          <td>{{ u.pct|floatformat:1 }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block subnavbar %}
+<li><a href="/report/tag_updates/?start_date={{ start_date|date:'Y-m-d' }}&amp;end_date={{ end_date|date:'Y-m-d' }}">Tags</a></li>
+<li><a href="/report/note_updates/?start_date={{ start_date|date:'Y-m-d' }}&amp;end_date={{ end_date|date:'Y-m-d' }}">Notes</a></li>
+<li><a href="/report/wiki_updates/?start_date={{ start_date|date:'Y-m-d' }}&amp;end_date={{ end_date|date:'Y-m-d' }}">Wiki</a></li>
+<li><a href="/report/post_uploads/?start_date={{ start_date|date:'Y-m-d' }}&amp;end_date={{ end_date|date:'Y-m-d' }}">Uploads</a></li>
+{% endblock %}

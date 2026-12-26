@@ -1,0 +1,19 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: getting started{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Getting Started</h1>
+
+  <div class="section">
+    <p>If you are already familiar with Moebooru (yande.re), you already know youjo: the <a href="/help/cheatsheet">cheat sheet</a> lists every search and tagging syntax you can use.</p>
+    <p>The core of the site is <a href="/help/posts">posts</a> and <a href="/help/tags">tags</a>. Posts are the content, and tags are how you find the posts.</p>
+    <ul>
+      <li>Type tags into the search box on the <a href="/">main listing</a> to browse.</li>
+      <li>Click a tag's <code>?</code> link for its wiki page, <code>+</code>/<code>-</code> to add or remove it from the current search.</li>
+      <li>Open a post to <a href="/help/voting">vote</a>, favorite, <a href="/help/comments">comment</a>, and add <a href="/help/notes">notes</a>.</li>
+      <li>Create an <a href="/help/users">account</a> to upload, set an avatar, and build <a href="/help/favorites">favorites</a>.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

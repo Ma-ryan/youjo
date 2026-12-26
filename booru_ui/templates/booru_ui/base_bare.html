@@ -1,0 +1,39 @@
+{% load static %}{% load booru_extras %}<!DOCTYPE html>
+{# Moebooru layout "bare": application.html.erb with no default content — no #header, no #main-menu, no subnavbar footer. #}
+<html class="action-{{ action_name|default:"index" }}{% if not show_advanced_editing %} hide-advanced-editing{% endif %}">
+<head>
+  <meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="top" title="{{ app_name }}" href="/">
+  {# Moebooru application.html.erb: .javascript-hide hides elements (eg. blacklisted posts) only while JavaScript is enabled. #}
+  <script type="text/javascript">
+    var css = ".javascript-hide { display: none !important; }";
+    var style = document.createElement("style"); style.type = "text/css";
+    if (style.styleSheet) { style.styleSheet.cssText = css; }
+    else { style.appendChild(document.createTextNode(css)); }
+    document.getElementsByTagName("head")[0].appendChild(style);
+  </script>
+  <link rel="stylesheet" href="{% staticv 'booru_ui/css/style.css' %}">
+  {{ blacklisted_tags_list|json_script:"user-blacklisted-tags" }}
+</head>
+<body data-tag-data-version="{{ tag_data_version }}">
+{# Moebooru bare layout: the floating-notice container is the first body element (layouts/_notice.html.erb). #}
+<div class="overlay-notice-container" id="notice-container" style="display: none;">
+  <table cellspacing=0 cellpadding=0> <tbody>
+    <tr> <td>
+      <div id="notice">
+      </div>
+    </td> </tr>
+  </tbody> </table>
+</div>
+{% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+
+<div id="content">
+  {% if request.GET.notice %}<div class="status-notice">{{ request.GET.notice }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</div>
+<script src="{% staticv 'booru_ui/js/main.js' %}"></script>
+</body>
+</html>

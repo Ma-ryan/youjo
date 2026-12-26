@@ -1,0 +1,14 @@
+{% extends "booru_ui/user/settings_base.html" %}
+{% block title %}API{% endblock %}
+{% block settings_content %}
+<h1>API</h1>
+<div id="settings-api">
+  <p>Your API key is: <code>{{ api_key }}</code></p>
+  <p class="hint">Use HTTP Basic Auth (<code>username:api_key</code>) or pass <code>username</code> + <code>api_key</code> (or paste this key into a Moebooru client's <code>password_hash</code> field). See <a href="/help/api">API help</a>.</p>
+  <form action="/settings/api/" method="post"
+        onsubmit="return confirm('Reset your API key? Any tools using the current key will need to be updated.');">
+    {% csrf_token %}
+    <button type="submit">Reset Key</button>
+  </form>
+</div>
+{% endblock %}

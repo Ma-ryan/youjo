@@ -1,0 +1,38 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}{% if mode == "new" %}new wiki page{% else %}{{ title|pretty_title }} (Editing){% endif %}{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_wiki_footer.html" %}{% endblock %}
+{% block content %}
+<div class="wiki-edit">
+  <div class="wiki-edit__col wiki-edit__col--sidebar">
+    {% include "booru_ui/_wiki_sidebar.html" %}
+  </div>
+
+  <div class="wiki-edit__col wiki-edit__col--content">
+    <h2 class="wiki-title">{% if mode == "new" %}Create Page{% else %}{{ title|pretty_title }} (Editing){% endif %}</h2>
+    {% if error %}<div class="status-notice">{{ error }}</div>{% endif %}
+    <div id="wiki-view"></div>
+    <form method="post"
+          action="{% if mode == 'new' %}/wiki/new/?title={{ title|urlencode }}{% else %}/wiki/edit/?title={{ title|urlencode }}{% endif %}"
+          class="wiki-form">
+      {% csrf_token %}
+      {% if mode == "edit" %}
+      <input type="hidden" name="wiki_page[title]" value="{{ title }}">
+      {% else %}
+      <input type="text" name="wiki_page[title]" id="wiki_page_title" value="{{ title }}" size="40">
+      {% endif %}
+      <textarea name="wiki_page[body]" id="wiki_page_body" class="wiki-form__body" rows="30">{{ body }}</textarea>
+
+      <div class="wiki-form__actions">
+        <button type="submit" name="save" value="1">Save</button>
+        <button type="button" class="js-wiki-cancel">Cancel</button>
+        <button type="button" class="js-wiki-preview">Preview</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="wiki-edit__col wiki-edit__col--reference">
+    {% include "booru_ui/_dtext_reference.html" %}
+  </div>
+</div>
+{% endblock %}

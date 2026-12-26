@@ -1,0 +1,15 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}admin{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+{# Moebooru admin/index.html.erb — the dashboard link page. #}
+<div id="admin-index">
+  <div class="content no-sidebar">
+    <h3>Admin</h3>
+    <ul class="link-page">
+      <li><a href="/admin/edit_user/">Edit User</a></li>
+      <li><a href="/admin/reset_password/">Reset Password</a></li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

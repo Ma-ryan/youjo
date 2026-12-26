@@ -1,0 +1,52 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}my account{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<div id="user-index">
+  {% if notice and notice != request.GET.notice %}<div class="status-notice">{{ notice }}</div>{% endif %}
+  {% if not is_logged_in %}
+  <h2>You are not logged in.</h2>
+
+  <ul class="link-page">
+    <li><a href="/login/">Login</a></li>
+    <li><a href="/register/">Register</a></li>
+    <li><a href="/user/reset_password/">Reset Password</a></li>
+    <li><a href="/user/resend_confirmation/">Resend Confirmation Email</a></li>
+  </ul>
+  {% else %}
+  <h2>Hello {{ current_user.username }}!</h2>
+  <p>From here you can access account-specific options and features.</p>
+
+  <div class="section">
+    <ul class="link-page">
+      <li>
+        <form action="/logout/" method="post" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="link-button">Logout</button>
+        </form>
+      </li>
+      <li><a href="/user/{{ current_user.username }}/">My Profile</a></li>
+      <li><a href="/dmail/inbox/">My Dmail</a></li>
+      <li><a href="/favorites/">My Favourites</a></li>
+      <li><a href="/tag_subscription/">Edit Subscriptions</a></li>
+      <li><a href="/user/settings/">Settings</a></li>
+      <li><a href="/user/password/">Change Password</a></li>
+      <li><a href="/user/email/">Change Email Address</a></li>
+    </ul>
+  </div>
+
+  {% if is_janitor %}
+  <div>
+    <h4>Moderator Tools</h4>
+    <ul class="link-page">
+      <li><a href="/post/moderate/">Moderate Posts</a></li>
+      <li><a href="/user/invites/">Invites</a></li>
+      {% if is_mod %}
+      <li><a href="/user/blocked/">Blocked Users</a></li>
+      {% endif %}
+    </ul>
+  </div>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

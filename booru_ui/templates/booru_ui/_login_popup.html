@@ -1,0 +1,53 @@
+<div id="login-background" style="display: none;">&nbsp;</div>
+
+<div id="login-container" style="display: none;">
+  <div id="login-container-inner">
+    <div id="login-container-with-tabs">
+      <div>
+        <ul class="flat-list login-tabs" id="login-tabs">
+          <li id="tab-login" class="selected"><a href="#">Login</a></li>
+          <li id="tab-reset"><a href="#">Reset Password</a></li>
+        </ul>
+      </div>
+      <div id="login" style="position: relative;">
+        <p id="tab-login-text" class="tab-header-text">
+          Please log in. To create a new account, enter the name and password you want to use.
+        </p>
+        <p id="tab-reset-text" class="tab-header-text" style="display: none;">
+          Enter your username and email address to reset your password.
+        </p>
+
+        <form action="/user/authenticate/" method="post" id="login-popup">
+          {% csrf_token %}
+          <div style="position: absolute; top: 2px; right: 6px;">
+            <a href="#" id="login-popup-cancel" style="font-size: 1.2em; padding: 2px;" title="Close">&#9447;</a>
+          </div>
+
+          <table class="form" style="width: 85%; max-width: 30em; margin: 0 auto 0.5em auto;">
+            <tr>
+              <th style="width: 8em;"><label class="block" for="login-popup-username">Name</label></th>
+              <td style="text-align: left;"><input id="login-popup-username" name="username" type="text" style="width: 100%;" autocomplete="username"></td>
+            </tr>
+            <tr id="login-popup-email-box" style="display: none;">
+              <th><label class="block" for="login-popup-email">Email</label></th>
+              <td style="text-align: left;"><input id="login-popup-email" name="email" type="email" style="width: 100%;" autocomplete="email"></td>
+            </tr>
+            <tr id="login-popup-password-box">
+              <th><label class="block" for="login-popup-password">Password</label></th>
+              <td style="text-align: left;"><input id="login-popup-password" name="password" type="password" style="width: 100%;" autocomplete="current-password"></td>
+            </tr>
+            <tr id="login-popup-password-confirm-box" style="display: none;">
+              <th><label class="block" for="login-popup-password-confirm">Confirm</label></th>
+              <td style="text-align: left;"><input id="login-popup-password-confirm" name="password_confirm" type="password" style="width: 100%;" autocomplete="new-password"></td>
+            </tr>
+          </table>
+          <button type="submit" id="login-popup-submit">Login</button>
+        </form>
+
+        <div id="login-popup-notices" class="login-popup-notice">
+          <span id="login-popup-message"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

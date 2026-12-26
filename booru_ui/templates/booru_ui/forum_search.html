@@ -1,0 +1,51 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}forum search{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<div id="forum-search">
+  <div class="sidebar">
+    {% include "booru_ui/_search.html" %}
+    {% include "booru_ui/_tags.html" %}
+  </div>
+  <div class="content">
+    <h3>Forum Search</h3>
+    <form action="/forum/search/" method="get">
+      <input type="text" name="query" value="{{ query }}" size="40">
+      <button type="submit">Search</button>
+    </form>
+
+    {% if searched %}
+    <table width="100%" class="highlightable">
+      <thead>
+        <tr>
+          <th style="width: 20%;">Topic</th>
+          <th style="width: 50%;">Message</th>
+          <th style="width: 10%;">Author</th>
+          <th style="width: 20%;">Last updated</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in items %}
+        <tr class="{% cycle 'even' 'odd' %}">
+          <td><a href="/forum/{{ p.root_id }}/">
+            {% if p.is_parent %}{{ p.title|truncatechars:60 }}{% elif p.parent %}{{ p.parent.title|truncatechars:60 }}{% else %}Topic #{{ p.root_id }}{% endif %}
+          </a></td>
+          <td><a href="/forum/{{ p.id }}/">
+            {% with snippet=p.body|cut:"\n" %}{{ snippet|truncatechars:70 }}{% endwith %}...
+          </a></td>
+          <td>{% if p.creator %}<a href="/user/{{ p.creator.username }}/">{{ p.creator.username }}</a>{% else %}Anonymous{% endif %}</td>
+          <td title="{{ p.updated_at|moebooru_time }}">{{ p.updated_at|timeago }} by {% if p.last_updated_by %}{{ p.last_updated_by.username }}{% else %}Anonymous{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">No forum posts match.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% include "booru_ui/_paginator.html" %}
+    {% else %}
+    <p>Enter a search term to search forum posts.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

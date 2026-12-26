@@ -1,0 +1,9 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}error{% endblock %}
+{% block content %}
+<div class="status-notice">
+  <p><strong>Invalid query</strong></p>
+  <p>{{ error }}</p>
+</div>
+<p><a href="/">Back to the index</a></p>
+{% endblock %}

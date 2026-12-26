@@ -1,0 +1,21 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}resend confirmation{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<div id="user-resend-confirmation" class="page">
+  <h4>Resend Confirmation Email</h4>
+  <p>If you haven't received your confirmation email, enter your email address below and we will resend it.</p>
+  <form action="/user/resend_confirmation/" method="post">
+    {% csrf_token %}
+    <table class="form">
+      <tr>
+        <th width="15%"><label class="block" for="email">Email</label></th>
+        <td width="85%"><input type="text" name="email" id="email" size="30"></td>
+      </tr>
+      <tr>
+        <td colspan="2"><button type="submit">Submit</button></td>
+      </tr>
+    </table>
+  </form>
+</div>
+{% endblock %}

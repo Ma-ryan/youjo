@@ -1,0 +1,22 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: tag implications{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Tag Implications</h1>
+
+  <div class="section">
+    <p>Suppose you tag a post with <code>miniskirt</code>. Miniskirts are simply a type of skirt, so ideally you would like people who search for <code>skirt</code> to see your <code>miniskirt</code> post. You could tag the post with both <code>skirt</code> and <code>miniskirt</code>, but that gets tedious after a while.</p>
+
+    <p>Tag implications describe is-a relationships. A miniskirt is a type of skirt. When a <code>miniskirt &rarr; skirt</code> implication is created, then whenever someone tags a post with <code>miniskirt</code>, youjo also tags it with <code>skirt</code>. The tags are normalized before they are saved to the database.</p>
+
+    <p>A tag implication has a <em>predicate</em> and a <em>consequent</em>. The predicate is what is matched against (in the example, <code>miniskirt</code>); the consequent is the tag that is added (<code>skirt</code>).</p>
+
+    <p>You can have multiple implications for the same predicate — all matching consequent tags are added. Implications can also be chained: instead of <code>miniskirt &rarr; female_clothes</code>, a <code>skirt &rarr; female_clothes</code> implication reaches the same result. This implication process happens <em>after</em> the alias process.</p>
+
+    <p>It is easy to go overboard with implications. Don't create them for frivolous things — for cases where the predicate and consequent are synonymous, <a href="/help/alias">aliases</a> are a better fit (lower overhead). Cycles are rejected.</p>
+
+    <p>Anyone can <a href="/tag/implication/">suggest</a> an implication, but only a moderator can approve it. Once approved, all matching posts are re-tagged and the implication takes effect at tagging time.</p>
+  </div>
+</div>
+{% endblock %}

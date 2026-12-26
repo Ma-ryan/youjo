@@ -1,0 +1,22 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}edit comment{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_comment_footer.html" %}{% endblock %}
+{% block content %}
+<div id="comment-edit">
+  <div class="sidebar">
+    {% include "booru_ui/_search.html" %}
+    {% include "booru_ui/_tags.html" %}
+  </div>
+  <div class="content">
+    <h4>Edit Comment</h4>
+    {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+    <form method="post" action="/comment/{{ comment.id }}/update/">
+      {% csrf_token %}
+      <input type="hidden" name="id" value="{{ comment.id }}">
+      <textarea name="comment[body]" rows="10" cols="60">{% if body is not None %}{{ body }}{% else %}{{ comment.body }}{% endif %}</textarea><br>
+      <button type="submit">Save changes</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

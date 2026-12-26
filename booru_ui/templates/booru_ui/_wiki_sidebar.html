@@ -1,0 +1,20 @@
+<div class="search-box" style="margin-bottom: 1em;">
+  <h5>Search</h5>
+  <form action="/wiki/" method="get">
+    <input type="text" name="query" value="{{ query|default:'' }}" size="20" id="wiki-search-box" autocomplete="off">
+    <input type="submit" value="Search" style="display: none;">
+  </form>
+</div>
+
+<div style="margin-bottom: 1em;">
+  <h6>Recent Changes (<a href="/wiki/?order=date">all</a>)</h6>
+  <ul>
+    {% for p in recent_pages %}
+    <li><a href="/wiki/show/?title={{ p.title|urlencode }}">{{ p.pretty_title }}</a></li>
+    {% empty %}
+    <li>No pages yet.</li>
+    {% endfor %}
+  </ul>
+</div>
+
+{% include "booru_ui/_tags.html" %}

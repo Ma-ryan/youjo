@@ -1,0 +1,302 @@
+{% load static %}{% load booru_extras %}<!DOCTYPE html>
+<html class="action-{{ action_name|default:"index" }}{% if not show_advanced_editing %} hide-advanced-editing{% endif %}">
+<head>
+  <meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="top" title="{{ app_name }}" href="/">
+  <link rel="alternate" type="application/atom+xml" title="ATOM" href="/post/atom/{% if tags_query %}?tags={{ tags_query|urlencode }}{% endif %}">
+  <link rel="search" type="application/opensearchdescription+xml" title="{{ app_name }}" href="/opensearch.xml">
+  {% block html_header %}{% endblock %}
+  {# Moebooru application.html.erb: .javascript-hide hides elements (eg. blacklisted posts) only while JavaScript is enabled. Only inject the rule eagerly when the viewer actually has blacklist entries so browsers preload thumbnails immediately on empty blacklists (dynamic rules inject it in main.js). #}
+  {{ blacklisted_tags_list|json_script:"user-blacklisted-tags" }}
+  <script type="text/javascript">
+    if ({% if blacklisted_tags_list %}true{% else %}false{% endif %}) {
+      var css = ".javascript-hide { display: none !important; }";
+      var style = document.createElement("style"); style.type = "text/css"; style.id = "js-hide-style";
+      if (style.styleSheet) { style.styleSheet.cssText = css; }
+      else { style.appendChild(document.createTextNode(css)); }
+      document.getElementsByTagName("head")[0].appendChild(style);
+    }
+  </script>
+  <link rel="stylesheet" href="{% staticv 'booru_ui/css/style.css' %}">
+</head>
+<body class="{% if not is_mod %}not-moderator {% endif %}{% if not is_logged_in %}not-member{% endif %}"
+      data-tag-data-version="{{ tag_data_version }}"
+      data-current-user="{{ current_user.username|default:'' }}"
+      data-user-level="{{ profile.level|default:0 }}"
+      data-use-browser="{% if profile and profile.use_browser %}1{% else %}0{% endif %}">
+{% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+
+{# Moebooru layouts/_notice.html.erb: the floating notice (window.notice) shown by JS actions. #}
+<div class="overlay-notice-container" id="notice-container" style="display: none;">
+  <table cellspacing=0 cellpadding=0> <tbody>
+    <tr> <td>
+      <div id="notice">
+      </div>
+    </td> </tr>
+  </tbody> </table>
+</div>
+
+<div id="header">
+  <div id="title">
+    <h2 id="site-title">
+      <a href="/"><img src="{% static 'booru_ui/images/logo_small.png' %}"
+                       alt="{{ app_name }}" id="logo" width="484" height="75"></a>
+      <span>
+        {% for word in title_tags %}<a href="/?tags={{ word.raw|urlencode }}">{{ word.display }}</a>{% endfor %}
+      </span>
+    </h2>
+  </div>
+  {# Moebooru layouts/_menu.html.erb: div#main-menu[data-controller] — the top menu. Submenus are #}
+  {# JS-driven (main.js: dropdown toggle, drag-drop, search boxes, forum sync), not :hover. #}
+  <div class="clearfix" id="main-menu" data-controller="{{ active_menu }}">
+    <ul>
+      <li class="user{% if active_menu == "user" %} current-menu{% endif %}">
+        <a href="/account/">My Account</a>
+        <a href="#" class="submenu-button">&#9632;</a>
+        <ul class="submenu">
+          {% if not is_logged_in %}
+          <li><a href="/login/" id="login-link" class="login-button">Login</a></li>
+          <li><a href="/register/">Register</a></li>
+          <li><a href="/user/reset_password/">Reset Password</a></li>
+          {% else %}
+          <li><a href="/user/{{ current_user.username }}/">My Profile</a></li>
+          <li><a href="/dmail/inbox/">My Mail</a></li>
+          <li><a href="/?tags=order:vote%20vote:3:{{ current_user.username }}">My Favorites</a></li>
+          <li><a href="/user/settings/">Settings</a></li>
+          <li><a href="/user/password/">Change Password</a></li>
+          <li>
+            <form action="/logout/" method="post" class="inline-form">
+              {% csrf_token %}
+              <button type="submit" class="link-button">Logout</button>
+            </form>
+          </li>
+          {% endif %}
+        </ul>
+      </li>
+      <li class="post{% if active_menu == "post" %} current-menu{% endif %}">
+        <a href="/">Posts</a>
+        <a href="#" class="submenu-button">&#9632;</a>
+        <ul class="search-box">
+          <li>
+            <div>
+              <form action="/" method="get">
+                <input type="text" name="tags" autocomplete="off"><br>
+                <input type="submit" value="Search Posts">
+              </form>
+            </div>
+          </li>
+        </ul>
+        <ul class="submenu">
+          <li><a href="/">View Posts</a></li>
+          <li><a class="search-link" href="/">Search Posts</a></li>
+          <li><a href="/upload/">Upload</a></li>
+          <li><a href="/?tags=order:random">Random</a></li>
+          <li><a href="/post/popular_recent/">Popular</a></li>
+          <li><a href="/post/similar/">Image Search</a></li>
+          <li><a href="/history/">History</a></li>
+          {% if is_contributor %}<li><a href="/batch/">Batch Upload</a></li>{% endif %}
+          {% if is_janitor %}<li><a href="/post/moderate/" class="moderate">Moderate</a></li>{% endif %}
+        </ul>
+      </li>
+      <li class="comment{% if active_menu == "comment" %} current-menu{% endif %}">
+        <a href="/comment/" id="comments-link">Comments</a>
+        <a href="#" class="submenu-button">&#9632;</a>
+        <ul class="search-box">
+          <li>
+            <div>
+              <form action="/comment/search/" method="get">
+                <input type="text" name="query" autocomplete="off"><br>
+                <input type="submit" value="Search Comments">
+              </form>
+            </div>
+          </li>
+        </ul>
+        <ul class="submenu">
+          <li><a href="/comment/">View Comments</a></li>
+          <li><a class="search-link" href="/comment/search/">Search Comments</a></li>
+          {% if is_janitor %}<li><a href="/comment/moderate/">Moderate</a></li>{% endif %}
+        </ul>
+      </li>
+      <li class="note{% if active_menu == "note" %} current-menu{% endif %}">
+        <a href="/note/">Notes</a>
+        <a href="#" class="submenu-button">&#9632;</a>
+        <ul class="search-box">
+          <li>
+            <div>
+              <form action="/note/search/" method="get">
+                <input type="text" name="query" autocomplete="off"><br>
+                <input type="submit" value="Search Notes">
+              </form>
+            </div>
+          </li>
+        </ul>
+        <ul class="submenu">
+          <li><a href="/note/">View Notes</a></li>
+          <li><a class="search-link" href="/note/search/">Search Notes</a></li>
+          <li><a href="/?tags=translation_request">Requests</a></li>
+        </ul>
+      </li>
+      <li class="artist{% if active_menu == "artist" %} current-menu{% endif %}">
+        <a href="/artist/?order=date">Artists</a>
+        <a href="#" class="submenu-button">&#9632;</a>
+        <ul class="search-box">
+          <li>
+            <div>
+              <form action="/artist/" method="get">
+                <input type="text" name="name" autocomplete="off"><br>
+                <input type="submit" value="Search Artists">
+              </form>
+            </div>
+          </li>
+        </ul>
+        <ul class="submenu">
+          <li><a href="/artist/">View Artists</a></li>
+          <li><a class="search-link" href="/artist/">Search Artists</a></li>
+          <li><a href="/artist/new/">Create</a></li>
+        </ul>
+      </li>
+      <li class="tag{% if active_menu == "tag" %} current-menu{% endif %}">
+        <a href="/tag/?order=date">Tags</a>
+        <a href="#" class="submenu-button">&#9632;</a>
+        <ul class="search-box">
+          <li>
+            <div>
+              <form action="/tag/" method="get">
+                <input type="text" name="name" autocomplete="off"><br>
+                <input type="submit" value="Search Tags">
+              </form>
+            </div>
+          </li>
+        </ul>
+        <ul class="submenu">
+          <li><a href="/tag/">View Tags</a></li>
+          <li><a class="search-link" href="/tag/">Search Tags</a></li>
+          <li><a href="/tag/popular_by_day/">Popular</a></li>
+          <li><a href="/tag/alias/">Aliases</a></li>
+          <li><a href="/tag/implication/">Implications</a></li>
+          {% if is_mod %}<li><a href="/tag/mass_edit/">Mass Edit</a></li>{% endif %}
+        </ul>
+      </li>
+      <li class="pool{% if active_menu == "pool" %} current-menu{% endif %}">
+        <a href="/pool/">Pools</a>
+        <a href="#" class="submenu-button">&#9632;</a>
+        <ul class="search-box">
+          <li>
+            <div>
+              <form action="/pool/" method="get">
+                <input type="text" name="query" autocomplete="off"><br>
+                <input type="submit" value="Search Pools">
+              </form>
+            </div>
+          </li>
+        </ul>
+        <ul class="submenu">
+          <li><a href="/pool/">View Pools</a></li>
+          <li><a class="search-link" href="/pool/">Search Pools</a></li>
+          <li><a href="/pool/new/">Create New Pool</a></li>
+        </ul>
+      </li>
+      <li class="wiki{% if active_menu == "wiki" %} current-menu{% endif %}">
+        <a href="/wiki/show/?title=help%3Ahome">Wiki</a>
+        <a href="#" class="submenu-button">&#9632;</a>
+        <ul class="search-box">
+          <li>
+            <div>
+              <form action="/wiki/" method="get">
+                <input type="text" name="query" autocomplete="off"><br>
+                <input type="submit" value="Search Wiki">
+              </form>
+            </div>
+          </li>
+        </ul>
+        <ul class="submenu">
+          <li><a href="/wiki/">View Wiki Index</a></li>
+          <li><a class="search-link" href="/wiki/">Search Wiki</a></li>
+          <li><a href="/wiki/new/">Create New Page</a></li>
+        </ul>
+      </li>
+      <li class="forum{% if active_menu == "forum" %} current-menu{% endif %}">
+        <a href="/forum/" id="forum-link">Forum</a>
+        <a href="#" class="submenu-button">&#9632;</a>
+        <ul class="search-box">
+          <li>
+            <div>
+              <form action="/forum/search/" method="get">
+                <input type="text" name="query" autocomplete="off"><br>
+                <input type="submit" value="Search Forums">
+              </form>
+            </div>
+          </li>
+        </ul>
+        <ul class="submenu">
+          <li><a href="/forum/">View Topics</a></li>
+          <li><a class="search-link" href="/forum/">Search Forums</a></li>
+          <li><a href="/forum/new/">New Topic</a></li>
+          <li><a href="/forum/mark_all_read/" id="forum-mark-all-read" style="display: none;">Mark All Read</a></li>
+          <li class="forum-items-start"><span class="separator"></span></li>
+        </ul>
+      </li>
+      <li class="help{% if active_menu == "help" %} current-menu{% endif %}">
+        <a href="/help/">Help</a>
+        <a href="#" class="submenu-button">&#9632;</a>
+        <ul class="submenu">
+          <li><a class="help-item post" href="/help/posts">Post Help</a></li>
+          <li><a class="help-item comment" href="/help/comments">Comment Help</a></li>
+          <li><a class="help-item note" href="/help/notes">Note Help</a></li>
+          <li><a class="help-item artist" href="/help/artists">Artist Help</a></li>
+          <li><a class="help-item tag" href="/help/tags">Tag Help</a></li>
+          <li><a class="help-item pool" href="/help/pools">Pool Help</a></li>
+          <li><a class="help-item wiki" href="/help/wiki">Wiki Help</a></li>
+          <li><a class="help-item forum" href="/help/forum">Forum Help</a></li>
+          <li><a href="/help/">Site Help</a></li>
+        </ul>
+      </li>
+      <li class="static">
+        <a href="/static/more/">More &raquo;</a>
+      </li>
+      <li class="has-mail">
+        <a href="/dmail/inbox/" id="has-mail-notice">New Mail</a>
+      </li>
+    </ul>
+  </div>
+  {# Moebooru: the forum submenu data + the viewer's read marker as JSON scripts; #}
+  {# main.js mmSyncForumMenu injects the topic links, the .forum-update badge #}
+  {# and the Mark All Read visibility from them (client-side, like Moebooru). #}
+  {{ forum_latest|json_script:"forum-posts-latest" }}
+  {{ forum_last_read_at|json_script:"forum-post-last-read-at" }}
+</div>
+
+<div id="content">
+  {% if request.GET.notice %}<div class="status-notice">{{ request.GET.notice }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</div>
+
+{% block footer %}
+<div class="footer">
+  <ul class="flat-list" id="subnavbar">
+    {% block subnavbar %}
+    <li><a href="/">List</a></li>
+    <!-- Moebooru post/_footer.html.erb: post pages pass browse_href so
+         the Browse link carries the current search into the browser
+         hash (#<post id>/<tags>, e.g. /post/browse#/angel) -->
+    <li><a href="{{ browse_href|default:'/browse/' }}">Browse</a></li>
+    <li><a href="/upload/">Upload</a></li>
+    <li><a href="/?tags=order:random">Random</a></li>
+    <li><a href="/post/popular_recent/">Popular</a></li>
+    <li><a href="/post/similar/">Image Search</a></li>
+    <li><a href="/history/">History</a></li>
+    {% if is_contributor %}<li><a href="/batch/">Batch Upload</a></li>{% endif %}
+    {% if is_janitor %}<li><a href="/post/moderate/" id="moderate">Moderate</a></li>{% endif %}
+    <li><a href="/help/posts">Help</a></li>
+    {% endblock %}
+  </ul>
+  <span class="site-tagline">{{ app_name }} &mdash; a moebooru-compatible imageboard | Engine 3 - PostgreSQL 16 - libvips</span>
+</div>
+{% endblock %}
+{% if not is_logged_in %}{% include "booru_ui/_login_popup.html" %}{% endif %}
+<script src="{% staticv 'booru_ui/js/main.js' %}"></script>
+</body>
+</html>

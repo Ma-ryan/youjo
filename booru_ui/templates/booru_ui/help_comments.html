@@ -1,0 +1,14 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: comments{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Comments</h1>
+
+  <div class="section">
+    <p>All comments are formatted using <a href="/help/dtext">DText</a>. Comment on a post from the Respond tab of the post's page; replies link back to the post and the specific comment.</p>
+    <p>Member-level accounts may post at most 2 comments per hour. Comments can be flagged for deletion (a janitor or higher moderates them at <a href="/comment/moderate/">comment moderation</a>), and you can search all comments at <a href="/comment/">the comment index</a> (full-text, with a <code>user:name</code> author filter).</p>
+    <p>If a user has set an <a href="/help/users#avatar">avatar</a>, it is shown next to their comments.</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}{% if tags_query %}{{ tags_query|tags_display }} | {{ page|default:1 }}{% else %}{{ app_name }}{% endif %}{% endblock %}
+{% block html_header %}
+  <link rel="alternate" type="application/rss+xml" title="PicLens RSS" href="/post/piclens?page={{ page|default:1 }}{% if tags_query %}&amp;tags={{ tags_query|urlencode }}{% endif %}">
+{% endblock %}
+{% block content %}
+<div id="post-list"{% if searching_pool %} data-searching-pool-id="{{ searching_pool.id }}"{% endif %}>
+  {% if tag_suggestions %}
+  <div class="status-notice">
+    <p>Maybe you meant:
+    {% for s in tag_suggestions %}<span class="tag-type-{{ s.tag_type_name }}"><a href="/?tags={{ s.name|urlencode }}">{{ s.display }}</a></span>{% if not forloop.last %}{% if forloop.revcounter == 2 %} or {% else %}, {% endif %}{% endif %}{% endfor %}
+    </p>
+  </div>
+  {% endif %}
+
+  <div class="sidebar">
+    {% include "booru_ui/_search.html" %}
+    {% if is_privileged %}
+    <div style="margin-bottom: 1em;" id="mode-box" class="advanced-editing">
+      <h5>Mode</h5>
+      <form onsubmit="return false;" action="">
+        <div>
+          <select name="mode" id="mode" style="width: 13em;">
+            <option value="view">View posts</option>
+            <option value="edit">Edit posts</option>
+            {% if is_janitor %}<option value="approve">Approve post</option>{% endif %}
+            <option value="flag">Flag post</option>
+            <option value="apply-tag-script">Apply tag script</option>
+            <option value="reparent-quick">Reparent posts</option>
+            {% if searching_pool %}<option value="remove-from-pool">Remove from pool</option>{% endif %}
+          </select>
+        </div>
+      </form>
+    </div>
+    {% include "booru_ui/_tag_script.html" %}
+    {% endif %}
+
+    {% if searching_pool %}
+    <div style="margin-bottom: 1em;">
+      You are viewing pool <a href="/pool/{{ searching_pool.id }}/">{{ searching_pool.pretty_name }}</a>.
+    </div>
+    {% endif %}
+
+    {# Moebooru post/index.html.erb: the blacklists partial renders between the search box and the tags block. #}
+    {% include "booru_ui/_blacklists.html" %}
+    {% include "booru_ui/_tags.html" %}
+    <br>
+  </div>
+  <div class="content">
+    {% if ambiguous_tags %}
+    <div class="status-notice">
+      <p>The following tags are ambiguous and could refer to multiple things:
+      {% for at in ambiguous_tags %}<a href="/wiki/show/?title={{ at|urlencode }}">{{ at|tags_display }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    </div>
+    {% endif %}
+
+    <div id="quick-edit" style="display: none;" class="top-corner-float">
+      <form id="quick-edit-form" action="/post/update_batch.json" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="post_id" id="quick-edit-post-id" value="">
+        <h4 style="float: right;">Edit Tags</h4>
+        <textarea name="post[tags]" id="quick-edit-tags" cols="60" rows="2"></textarea>
+        <input type="submit" value="Update">
+        <input type="button" value="Cancel" class="cancel">
+      </form>
+    </div>
+
+    {% include "booru_ui/_hover.html" %}
+
+    {% if posts %}
+    <ul id="post-list-posts">
+      {% for p in posts %}
+      {# blacklisting=True: Moebooru's _posts partial passes :blacklisting => true, so every cell starts .javascript-hide and the blacklist JS un-hides it. #}
+      {% include "booru_ui/_post_item.html" with blacklisting=True %}
+      {% endfor %}
+    </ul>
+    {{ posts_meta|json_script:"posts-hover-data" }}
+    {% if preload_posts %}{{ preload_posts|json_script:"preload-posts-data" }}{% endif %}
+    {% else %}
+    <p>Nobody here but us chickens!</p>
+    {% endif %}
+
+    {% include "booru_ui/_paginator.html" %}
+  </div>
+</div>
+{% endblock %}
+
+{% block footer %}
+<div class="footer-aligned">
+  <div class="sidebar">&nbsp;</div>
+  <div class="footer">
+    <ul class="flat-list" id="subnavbar">
+      <li><a href="/">List</a></li>
+      <li><a href="{{ browse_href|default:'/browse/' }}">Browse</a></li>
+      <li><a href="/upload/">Upload</a></li>
+      <li><a href="/post/random/">Random</a></li>
+      <li><a href="/post/popular_recent/">Popular</a></li>
+      <li><a href="/post/similar/">Image Search</a></li>
+      <li><a href="/history/">History</a></li>
+      {% if is_contributor %}<li><a href="/batch/">Batch Upload</a></li>{% endif %}
+      {% if is_janitor %}<li><a href="/post/moderate/" id="moderate">Moderate</a></li>{% endif %}
+      <li><a href="/help/posts">Help</a></li>
+    </ul>
+    <span class="site-tagline">{{ app_name }} &mdash; a moebooru-compatible imageboard | Engine 3 - PostgreSQL 16 - libvips</span>
+  </div>
+</div>
+{% endblock %}

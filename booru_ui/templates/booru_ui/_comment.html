@@ -1,0 +1,49 @@
+{# One comment row — Moebooru app/views/comment/_comment.html.erb. #}
+{% load booru_extras %}
+<div class="comment avatar-container" id="c{{ c.id }}">
+  <div class="author">
+    {% if c.author %}
+    <h6><a href="/user/{{ c.author.username }}/">{{ c.author.username }}</a></h6>
+    {% else %}
+    <h6>Anonymous</h6>
+    {% endif %}
+    <span class="date" title="Posted at {{ c.created_at|moebooru_time }}">
+      <a href="/post/{{ c.post_id }}/#c{{ c.id }}">{{ c.created_at|timeago }}</a>
+    </span>
+    {% if c.author and c.author.profile.has_avatar %}
+    <div class="comment-avatar-container">{% avatar c.author %}</div>
+    {% endif %}
+  </div>
+  <div class="content">
+    <div class="body">{{ c.body|dtext:c.id }}</div>
+    <div class="post-footer" style="clear: left;">
+      <ul class="flat-list pipe-list">
+        <li><a href="#" class="js-comment--quote" data-comment-id="{{ c.id }}" data-post-id="{{ c.post_id }}">Quote</a>
+        {% if is_mod %}
+        <li><a href="/comment/{{ c.id }}/edit/">Edit</a>
+        <li>
+          <form method="post" action="/comment/{{ c.id }}/delete/" class="inline-form"
+                onsubmit="return confirm('Are you sure you want to delete this comment?');">
+            {% csrf_token %}
+            <button type="submit" class="link-button">Delete</button>
+          </form>
+        {% elif current_user and c.author_id == current_user.id %}
+        <li><a href="/comment/{{ c.id }}/edit/">Edit</a>
+        <li>
+          <form method="post" action="/comment/{{ c.id }}/delete/" class="inline-form"
+                onsubmit="return confirm('Are you sure you want to delete this comment?');">
+            {% csrf_token %}
+            <button type="submit" class="link-button">Delete</button>
+          </form>
+        {% else %}
+        <li>
+          <form method="post" action="/comment/{{ c.id }}/flag/" class="inline-form"
+                onsubmit="return confirm('Are you sure you want to flag this comment for deletion?');">
+            {% csrf_token %}
+            <button type="submit" class="link-button">Flag for deletion</button>
+          </form>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</div>

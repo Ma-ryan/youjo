@@ -1,0 +1,21 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: tag scripts{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Tag Scripts</h1>
+
+  <div class="section">
+    <p>Tag scripts let you apply a repeatable set of tag changes to posts directly from the post listing using the <strong>Apply tag script</strong> mode in the sidebar <strong>Mode</strong> menu.</p>
+    <h4>Syntax</h4>
+    <ul>
+      <li><code>tag_name</code> &mdash; add <code>tag_name</code> to the post.</li>
+      <li><code>-tag_name</code> &mdash; remove <code>tag_name</code> from the post.</li>
+      <li><code>rating:s</code> / <code>rating:q</code> / <code>rating:e</code> &mdash; change the post's rating.</li>
+      <li><code>parent:1234</code> &mdash; set the post's parent ID.</li>
+      <li><code>[if:tag_a] tag_b</code> &mdash; conditional clause; applies <code>tag_b</code> only if the post already has <code>tag_a</code>.</li>
+    </ul>
+    <p>Click individual thumbnails to run the script on one post, or click <strong>Apply to all</strong> to run it on every post currently shown on the page.</p>
+  </div>
+</div>
+{% endblock %}

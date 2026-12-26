@@ -1,0 +1,77 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}history{% endblock %}
+{% block subnavbar %}
+<li><a href="/history/">All</a></li>
+<li><a href="/history/?search=type%3Aposts">Posts</a></li>
+<li><a href="/history/?search=type%3Apools">Pools</a></li>
+<li><a href="/history/?search=type%3Atags">Tags</a></li>
+{% endblock %}
+{% block content %}
+{# Moebooru history/index.html.erb — bare div (no id), no sidebar, no heading. #}
+<div>
+  <div style="margin-bottom: 1em;">
+    <ul class="history-header">
+      {% if filter_type is None or filter_type == "posts" %}
+      <li>» {% if show_all_tags %}<a href="{{ toggle_url }}">Showing all tags</a>{% else %}<a href="{{ toggle_url }}">Showing only changed tags</a>{% endif %}</li>
+      {% endif %}
+      {% if specific and rows %}
+      <li>» History for {% if show_pool %}pool{% else %}post{% endif %}: <a href="{{ specific_url }}">{{ specific_label }}</a></li>
+      {% endif %}
+    </ul>
+  </div>
+
+  <div style="clear: left;">
+    <img id="hover-thumb" alt="" style="position: absolute; display: none; border: 2px solid #000; right: 10%">
+
+    <table width="100%" class="highlightable" id="history">
+      <thead>
+        <tr>
+          {% if filter_type is None %}<th>Type</th>{% endif %}
+          <th></th>
+          {% if specific %}
+          {% elif filter_type == "pools" %}<th>Pool</th>
+          {% elif filter_type is None %}<th>Id</th>
+          {% else %}<th>Post</th>{% endif %}
+          <th>Date</th>
+          <th>User</th>
+          <th>Change</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in rows %}
+        <tr class="{% cycle 'even' 'odd' %}" id="{{ item.row_id }}"
+            {% if item.hist_type == "posts" %}data-post="{{ item.target_id }}"{% if item.preview_url %} data-preview-url="{{ item.preview_url }}" data-preview-w="{{ item.preview_width }}" data-preview-h="{{ item.preview_height }}"{% endif %}{% else %}data-pool="{{ item.target_id }}"{% endif %}
+            data-user="{% if item.row.user %}{{ item.row.user.username }}{% endif %}">
+          {% if filter_type is None %}<td>{% if item.hist_type == "pools" %}Pool{% else %}Post{% endif %}</td>{% endif %}
+          <td style="background: {{ item.target_id|id_color }};"></td>
+          {% if not specific %}
+          <td class="id{% if item.hist_type == "posts" and item.post_status == "deleted" %} deleted{% endif %}">
+            {% if item.target_url %}<a href="{{ item.target_url }}">{{ item.target_label }}</a>{% else %}{{ item.target_label }}{% endif %}
+          </td>
+          {% endif %}
+          <td>{{ item.row.created_at|date:"M d Y, H:i" }}</td>
+          <td class="author">{% if item.row.user %}<a class="user-{{ item.row.user_id }}{% if item.new_user %} new-user{% endif %}" href="/user/{{ item.row.user.username }}/">{{ item.row.user.username }}</a>{% endif %}</td>
+          <td class="change">{{ item.change_html|safe }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="history-search-row">
+    <div>
+      <form action="/history/" method="get">
+        <input type="text" name="search" id="search" size="20" value="{{ search }}"> <input type="submit" value="Search">
+      </form>
+    </div>
+  </div>
+
+  <div class="footer history-footer" data-logged-in="{% if is_logged_in %}1{% else %}0{% endif %}">
+    <a href="#" id="undo">Undo</a> |
+    <a href="#" id="redo">Redo</a>
+  </div>
+</div>
+
+{% include "booru_ui/_paginator.html" %}
+{% endblock %}

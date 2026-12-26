@@ -1,0 +1,46 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}{{ topic.title }}{% endblock %}
+{% block subnavbar %}
+{% if can_reply %}
+<li><a href="#" class="js-forum-reply-toggle">Reply</a></li>
+{% endif %}
+<li><a href="/forum/">List</a></li>
+<li><a href="/forum/new/">New topic</a></li>
+{% if not topic.is_parent %}
+<li><a href="/forum/{{ topic.parent_id }}/">Parent</a></li>
+{% endif %}
+<li><a href="/help/forum">Help</a></li>
+{% endblock %}
+{% block content %}
+{% if topic.is_locked %}
+<div class="status-notice"><p>This thread is locked.</p></div>
+{% endif %}
+
+<div id="forum" class="response-list">
+  {% if page == 1 %}
+  {% include "booru_ui/_forum_post.html" with post=topic preview=False reply_open=can_reply %}
+  {% endif %}
+  {% for child in children %}
+  {% include "booru_ui/_forum_post.html" with post=child preview=False reply_open=can_reply %}
+  {% endfor %}
+</div>
+
+{% if can_reply %}
+<div id="forum-preview" class="response-list" style="display: none; margin: 1em 0;"></div>
+<div id="reply" style="display: none; clear: both;">
+  <form method="post" action="/forum/create/" class="forum-post-form">
+    {% csrf_token %}
+    <input type="hidden" name="forum_post[title]" value="">
+    <input type="hidden" name="forum_post[parent_id]" value="{{ topic.id }}">
+    <textarea name="forum_post[body]" id="forum_post_body" rows="10" cols="80"></textarea>
+    <div class="forum-post-form__actions">
+      <button type="submit">Post</button>
+      <button type="button" class="js-forum-preview">Preview</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+{% include "booru_ui/_paginator.html" %}
+{% endblock %}

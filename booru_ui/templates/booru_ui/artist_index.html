@@ -1,0 +1,54 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}artists{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_artist_footer.html" %}{% endblock %}
+{% block content %}
+{# Moebooru artist/index.html.erb — no sidebar, no page heading. #}
+<div id="artist-index">
+  <div id="search-form" style="margin-bottom: 1em;">
+    <form action="/artist/" method="get">
+      <input type="text" name="name" size="40" value="{{ name }}"> <input type="submit" value="Search">
+      <br>
+      <select name="order">
+        <option value="name" {% if order != "date" %}selected{% endif %}>Name</option>
+        <option value="date" {% if order == "date" %}selected{% endif %}>Date</option>
+      </select>
+    </form>
+  </div>
+
+  {% if artists %}
+  <table class="highlightable" width="100%">
+    <thead>
+      <tr>
+        <th width="5%"></th>
+        <th width="35%">Name</th>
+        <th width="50%">Updated by</th>
+        <th width="10%">Last modified</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in artists %}
+      <tr class="{% if forloop.counter|divisibleby:2 %}even{% else %}odd{% endif %}" id="artist-{{ a.id }}">
+        <td>
+          {% if not a.alias %}<a href="/?tags={{ a.name|urlencode }}" title="Find">P</a>{% endif %}
+          {% if is_member %}<a href="/artist/{{ a.id }}/edit/" title="Edit">E</a>{% endif %}
+          {% if is_privileged %}<a href="/artist/{{ a.id }}/delete/" title="Delete">D</a>{% endif %}
+        </td>
+        <td>
+          <a href="/artist/{{ a.id }}/">{{ a.name }}</a>
+          {% if a.alias %}&rarr; <a href="/artist/{{ a.alias.id }}/" title="is an alias of">{{ a.alias.name }}</a>{% endif %}
+          {% if a.group %}[<a href="/artist/{{ a.group.id }}/" title="is a member of">{{ a.group.name }}</a>]{% endif %}
+        </td>
+        <td>{% if a.updater %}{{ a.updater.username }}{% endif %}</td>
+        <td>{{ a.updated_at|date:"M d Y, H:i" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No artists found. {% if is_member %}<a href="/artist/new/">Add one</a>.{% endif %}</p>
+  {% endif %}
+
+  {% include "booru_ui/_paginator.html" %}
+</div>
+{% endblock %}

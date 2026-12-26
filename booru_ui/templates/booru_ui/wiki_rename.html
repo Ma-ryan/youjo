@@ -1,0 +1,17 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}rename wiki page{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_wiki_footer.html" %}{% endblock %}
+{% block content %}
+<div class="content wiki" id="wiki-rename">
+  <h2 class="title">Rename {{ page.pretty_title }}</h2>
+  {% if error %}<div class="status-notice">{{ error }}</div>{% endif %}
+  <form method="post" action="/wiki/rename/?title={{ title|urlencode }}">
+    {% csrf_token %}
+    <label for="wiki_page_title">Title</label>
+    <input type="text" name="wiki_page[title]" id="wiki_page_title" value="{{ new_title }}" size="40"><br>
+    <button type="submit">Save</button>
+    <button type="button" onclick="history.back();">Cancel</button>
+  </form>
+</div>
+{% endblock %}

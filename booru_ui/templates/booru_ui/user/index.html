@@ -1,0 +1,93 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}users{% endblock %}
+{% block content %}
+<div id="user-index">
+  <h2>Users</h2>
+
+  <form method="get" action="/user/">
+    <table>
+      <tfoot>
+        <tr>
+          <td colspan="2"><button type="submit">Search</button></td>
+        </tr>
+      </tfoot>
+      <tbody>
+        <tr>
+          <th><label for="user-index-name">Name</label></th>
+          <td><input type="text" name="name" id="user-index-name" value="{{ name }}"></td>
+        </tr>
+        <tr>
+          <th><label for="user-index-level">Level</label></th>
+          <td>
+            <select name="level" id="user-index-level">
+              <option value="any"{% if level == "any" %} selected{% endif %}>Any</option>
+              {% for value, label in level_choices %}
+              <option value="{{ value }}"{% if level == value|stringformat:"s" %} selected{% endif %}>{{ label }} ({{ value }})</option>
+              {% endfor %}
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <th><label for="user-index-order">Order</label></th>
+          <td>
+            <select name="order" id="user-index-order">
+              <option value="name"{% if order == "name" %} selected{% endif %}>Name</option>
+              <option value="posts"{% if order == "posts" %} selected{% endif %}>Posts</option>
+              <option value="notes"{% if order == "notes" %} selected{% endif %}>Notes</option>
+              <option value="date"{% if order == "date" %} selected{% endif %}>Date</option>
+            </select>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </form>
+
+  <table width="100%" class="highlightable">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Posts</th>
+        <th>Deleted</th>
+        <th>Pos</th>
+        <th>Neg</th>
+        <th>Notes</th>
+        <th>Level</th>
+        <th>Joined</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for up in users %}
+      <tr class="{% cycle 'even' 'odd' %}" id="user-{{ up.user.id }}">
+        <td>
+          <a href="/user/{{ up.user.username }}/">{{ up.user.username }}</a>
+          {% if up.invited_by %}&larr; <a href="/user/{{ up.invited_by.username }}/">{{ up.invited_by.username }}</a>{% endif %}
+        </td>
+        <td><a href="/?tags=user:{{ up.user.username|urlencode }}">{{ up.post_count }}</a></td>
+        <td>{{ up.deleted_count }}</td>
+        {% if up.show_pct %}
+        <td>{{ up.pos_pct }}%</td>
+        <td>{{ up.neg_pct }}%</td>
+        {% else %}
+        <td></td>
+        <td></td>
+        {% endif %}
+        <td><a href="/note/history/?user_id={{ up.user.id }}">{{ up.note_count }}</a></td>
+        <td>{{ up.level_name }}</td>
+        <td title="{{ up.user.date_joined }}">
+          {{ up.user.date_joined|timeago }}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" style="text-align:center;">No users found</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if page_links %}{% include "booru_ui/_paginator.html" %}{% endif %}
+</div>
+{% endblock %}
+
+{% block subnavbar %}
+<li><a href="/user/">Users</a></li>
+{% endblock %}

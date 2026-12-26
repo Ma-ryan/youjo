@@ -1,0 +1,33 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}note search{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_note_footer.html" %}{% endblock %}
+{% block content %}
+{# Moebooru note/search.html.erb: h4 heading, no sidebar; results = 200px preview column + formatted body. #}
+<h4>Search Notes</h4>
+
+<form method="get" action="/note/search/">
+  <input type="text" name="query" value="{{ query }}" size="40">
+  <input type="submit" value="Search">
+</form>
+
+{% if searched %}
+<div style="margin-top: 2em;">
+  {% for n in notes %}
+  <div style="float: left; clear: both; margin-bottom: 2em;">
+    <div style="float: left; width: 200px;">
+      <a href="/post/{{ n.post_id }}/">
+        <img src="{{ n.post.preview_url }}"
+             width="{{ n.post.preview_width }}" height="{{ n.post.preview_height }}"
+             alt="{{ n.post.cached_tags|truncatechars:80 }}" loading="lazy" decoding="async">
+      </a>
+    </div>
+    <div style="float: left;">
+      {{ n.formatted_body|safe }}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% include "booru_ui/_paginator.html" %}
+{% endif %}
+{% endblock %}

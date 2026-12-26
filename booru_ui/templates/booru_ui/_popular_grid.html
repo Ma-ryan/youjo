@@ -1,0 +1,10 @@
+{# Moebooru shared post grid for the popular pages (partial "posts"). #}
+{% if posts %}
+<ul id="post-list-posts">
+  {% for p in posts %}
+  {% include "booru_ui/_post_item.html" with p=p %}
+  {% endfor %}
+</ul>
+{% else %}
+<p>No posts found.</p>
+{% endif %}

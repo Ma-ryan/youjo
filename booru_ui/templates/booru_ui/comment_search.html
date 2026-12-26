@@ -1,0 +1,44 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}comment search{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_comment_footer.html" %}{% endblock %}
+{% block content %}
+<div id="comment-search">
+  <div class="sidebar">
+    {% include "booru_ui/_search.html" %}
+    {% include "booru_ui/_tags.html" %}
+  </div>
+  <div class="content">
+    <h3>Comment Search</h3>
+    <form method="get" action="/comment/search/" style="margin-bottom: 1em;">
+      <input type="text" name="query" value="{{ query }}" size="40">
+      <button type="submit">Search</button>
+    </form>
+    <table class="comment-search-table">
+      <thead>
+        <tr>
+          <th width="10%">Post</th>
+          <th width="60%">Message</th>
+          <th width="15%">Author</th>
+          <th width="15%">Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in comments %}
+        <tr class="{% cycle 'even' 'odd' %}">
+          <td><a href="/post/{{ c.post_id }}/">#{{ c.post_id }}</a></td>
+          <td><a href="/post/{{ c.post_id }}/#c{{ c.id }}">{{ c.body|truncatechars:70 }}...</a></td>
+          <td>
+            {% if c.author %}<a href="/user/{{ c.author.username }}/">{{ c.author.username }}</a>{% else %}Anonymous{% endif %}
+          </td>
+          <td>{{ c.created_at|timeago }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="empty">No matching comments.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% include "booru_ui/_paginator.html" %}
+  </div>
+</div>
+{% endblock %}

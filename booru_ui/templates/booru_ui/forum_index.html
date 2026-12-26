@@ -1,0 +1,54 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}forum{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_forum_footer.html" %}{% endblock %}
+{% block content %}
+{# Moebooru forum/index.html.erb — no sidebar, no page heading. #}
+<div id="forum-index">
+  {% if not parent_id %}
+  <div id="search" style="margin-bottom: 1em;">
+    <form action="/forum/search/" method="get">
+      <input type="text" name="query" size="40" value="{{ request.GET.query }}">
+      <input type="submit" value="Search">
+    </form>
+  </div>
+  {% endif %}
+
+  <table class="nowrap highlightable" width="100%">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Created by</th>
+        <th>Updated by</th>
+        <th>Updated</th>
+        <th>Responses</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr class="{% cycle 'even' 'odd' %}">
+        <td class="wrap full">
+          <span class="forum-topic{% if row.is_unread %} unread-topic{% endif %}">{% if row.post.is_sticky %}Sticky: {% endif %}<a href="/forum/{{ row.post.id }}/">
+              {% if row.post.is_parent %}{{ row.post.title|truncatechars:80 }}{% else %}Re: {{ row.post.body|truncatechars:60 }}{% endif %}
+            </a>
+          </span>
+          {% if row.post.response_count > 30 %}
+          <a class="last-page" href="/forum/{{ row.post.id }}/?page={{ row.post.pages }}">last</a>
+          {% endif %}
+          {% if row.post.is_locked %}
+          <span class="locked-topic">(locked)</span>
+          {% endif %}
+        </td>
+        <td>{% if row.post.creator %}{{ row.post.creator.username }}{% else %}Anonymous{% endif %}</td>
+        <td>{% if row.post.last_updated_by %}{{ row.post.last_updated_by.username }}{% else %}Anonymous{% endif %}</td>
+        <td title="{{ row.post.updated_at|moebooru_time }}">{{ row.post.updated_at|timeago }}</td>
+        <td>{{ row.post.response_count }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5">No forum topics yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "booru_ui/_paginator.html" %}
+</div>
+{% endblock %}

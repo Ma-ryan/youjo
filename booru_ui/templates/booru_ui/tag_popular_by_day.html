@@ -1,0 +1,18 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}Popular tags (by day){% endblock %}
+{% block content %}
+<div id="tag-popular">
+  <h3>
+    <a href="/tag/popular_by_day/?year={{ prev_date.year }}&amp;month={{ prev_date.month }}&amp;day={{ prev_date.day }}">&laquo;</a>
+    {{ day|date:"F d, Y" }}
+    {% if day <= today %}
+    <a href="/tag/popular_by_day/?year={{ next_date.year }}&amp;month={{ next_date.month }}&amp;day={{ next_date.day }}">&raquo;</a>
+    {% endif %}
+  </h3>
+  {% include "booru_ui/_tag_popular_cloud.html" %}
+</div>
+{% endblock %}
+
+{% block subnavbar %}
+{% include "booru_ui/_tag_popular_subnavbar.html" %}
+{% endblock %}

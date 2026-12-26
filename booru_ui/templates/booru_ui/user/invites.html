@@ -1,0 +1,63 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}invites{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<div id="user-invites">
+  <h4>Invites</h4>
+  <p>You can vouch for existing members and invite them to contributor status.</p>
+
+  <div style="margin-bottom: 2em">
+    <h6>Invite User</h6>
+    <form action="/user/invites/" method="post"
+          onsubmit="return confirm('Are you sure you want to invite ' + (document.getElementById('member_name').value || '') + '?');">
+      {% csrf_token %}
+      <table width="100%">
+        <tfoot>
+          <tr>
+            <td colspan="2"><button type="submit">Submit</button></td>
+          </tr>
+        </tfoot>
+        <tbody>
+          <tr>
+            <td><label for="member_name">Name</label></td>
+            <td><input type="text" name="member[name]" id="member_name" value="{{ prefill_name }}" autocomplete="off" data-autocomplete="/user/autocomplete_name.json"></td>
+          </tr>
+          <tr>
+            <td><label for="member_level">Level</label></td>
+            <td>
+              <select name="member[level]" id="member_level">
+                {% for value, label in level_choices %}
+                <option value="{{ value }}">{{ label }} ({{ value }})</option>
+                {% endfor %}
+              </select>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </form>
+  </div>
+
+  <div>
+    <h6>Current Invites</h6>
+    <p>These are the users you have invited so far.</p>
+    <table class="highlightable">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Posts</th>
+          <th>Favorites</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in invited %}
+        <tr class="{% cycle 'even' 'odd' %}">
+          <td><a href="/user/{{ row.user.username|urlencode }}/">{{ row.user.username }}</a></td>
+          <td><a href="/?tags=user%3A{{ row.user.username|urlencode }}">{{ row.posts }}</a></td>
+          <td><a href="/?tags=vote%3A3%3A{{ row.user.username|urlencode }}%20order%3Avote">{{ row.favorites }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

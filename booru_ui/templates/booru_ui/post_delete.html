@@ -1,0 +1,52 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}delete post{% endblock %}
+{% block content %}
+<div id="post-delete" class="page">
+  <h4>Delete Post #{{ post.id }}</h4>
+
+  {% if post.preview_url %}
+  <div style="margin-bottom: 1em;">
+    <a href="/post/{{ post.id }}/">
+      <img src="{{ post.preview_url }}" width="{{ post.preview_width }}" height="{{ post.preview_height }}" alt="Post #{{ post.id }}">
+    </a>
+  </div>
+  {% endif %}
+
+  <form action="/post/{{ post.id }}/delete/" method="post">
+    {% csrf_token %}
+    <table class="form">
+      <tfoot>
+        <tr>
+          <td colspan="2">
+            <button type="submit">Delete Post</button>
+            <button type="button" onclick="history.back();">Cancel</button>
+          </td>
+        </tr>
+      </tfoot>
+      <tbody>
+        <tr>
+          <th>
+            <label class="block" for="reason">Reason</label>
+            <p>Shown to moderators and users reviewing deleted posts.</p>
+          </th>
+          <td>
+            <textarea name="reason" id="reason" cols="60" rows="3" autofocus></textarea>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </form>
+
+  <div class="deleting-post" style="margin-top: 1em;">
+    {% if post_parent %}
+    <p>Deleting this post will keep its parent post:</p>
+    <ul id="post-list-posts">
+      {% include "booru_ui/_post_item.html" with p=post_parent %}
+    </ul>
+    {% else %}
+    <p>This post has no parent. If it is a duplicate or inferior version of another post, consider reparenting it before deleting.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

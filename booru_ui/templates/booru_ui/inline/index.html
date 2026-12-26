@@ -1,0 +1,54 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}inlines{% endblock %}
+{% block subnavbar %}
+<li><a href="/inline/">List</a></li>
+{% if is_logged_in %}
+<li>
+  <form action="/inline/create/" method="post" class="inline-form">
+    {% csrf_token %}
+    <button type="submit" class="link-button">Create</button>
+  </form>
+</li>
+{% endif %}
+{% endblock %}
+{% block content %}
+<div id="inline-index">
+  <table width="100%" class="highlightable">
+    <thead>
+      <tr>
+        <th width="40px">First image</th>
+        <th width="60%">Description</th>
+        <th width="*">User</th>
+        <th width="*">Images</th>
+        <th width="*">Created</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for inline in inlines %}
+      <tr class="{% cycle 'even' 'odd' %}" id="p{{ inline.id }}">
+        <td>
+          <a href="/inline/{{ inline.id }}/edit/">
+            {% if inline.inline_images.all %}
+            {% with first=inline.inline_images.all.0 %}
+            <img src="{{ first.preview_url }}" width="{{ first.preview_dimensions.0 }}" height="{{ first.preview_dimensions.1 }}" alt="thumb" loading="lazy" decoding="async">
+            {% endwith %}
+            {% else %}
+            (no images)
+            {% endif %}
+          </a>
+        </td>
+        <td>{{ inline.description|linebreaksbr }}</td>
+        <td><a href="/user/{{ inline.user.username|urlencode }}/">{{ inline.user.username }}</a></td>
+        <td>{{ inline.inline_images.all|length }}</td>
+        <td>{{ inline.created_at|timesince }} ago</td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="5">No inline image groups yet.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page_links %}{% include "booru_ui/_paginator.html" %}{% endif %}
+{% endblock %}

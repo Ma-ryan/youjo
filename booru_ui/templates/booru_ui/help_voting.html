@@ -1,0 +1,14 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: voting{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Voting</h1>
+
+  <div class="section">
+    <p>Posts can be voted on with three stars: <strong>1 star</strong> (downvote), <strong>2 stars</strong> (neutral), or <strong>3 stars</strong> (favorite). A post's score is the number of 3-star votes it has — it is not affected by 1- or 2-star votes. You can change your vote on any post you've already voted on; your profile shows your total votes per star.</p>
+    <p>Unlike Moebooru, youjo requires you to be <strong>logged in</strong> to vote. Voting uses JavaScript to record your vote in the background; no account privileges beyond logging in are needed.</p>
+    <p>You can search for posts a user has voted on with <code>vote:1..3:bob</code>, for their favorites with <code>fav:bob</code>, or exclude a user's votes with <code>-vote:bob</code>. See the <a href="/help/cheatsheet">cheat sheet</a>.</p>
+  </div>
+</div>
+{% endblock %}

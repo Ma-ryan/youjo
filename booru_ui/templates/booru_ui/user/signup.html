@@ -1,0 +1,61 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}signup{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<div style="width: 40em;">
+  <h4>Signup</h4>
+  <p>
+    By creating an account, you are agreeing to the <a href="/static/terms_of_service/">terms of service</a>.
+    <strong>Remember that this site is open to web crawlers, so people will be able to easily search your name.</strong>
+  </p>
+  {% for e in errors %}<div class="status-notice">{{ e }}</div>{% endfor %}
+
+  <form action="/register/" method="post">
+    {% csrf_token %}
+    <table class="form">
+      <tfoot>
+        <tr>
+          <td colspan="2"><button type="submit">Signup</button></td>
+        </tr>
+      </tfoot>
+      <tbody>
+        <tr>
+          <th width="15%">
+            <label class="block" for="user_name">Name</label>
+            <p>Please remember your name will be easy to Google on this site.</p>
+          </th>
+          <td width="85%">
+            <input type="text" name="user[name]" id="user_name" size="30" autocomplete="username">
+          </td>
+        </tr>
+        <tr>
+          <th>
+            <label class="block" for="user_email">Email</label>
+            <p>Optional, for email notifications and password resets.</p>
+          </th>
+          <td>
+            <input type="email" name="user[email]" id="user_email" size="30" autocomplete="email">
+          </td>
+        </tr>
+        <tr>
+          <th>
+            <label class="block" for="user_password">Password</label>
+            <p>Minimum of five characters.</p>
+          </th>
+          <td>
+            <input type="password" name="user[password]" id="user_password" size="30" autocomplete="new-password">
+          </td>
+        </tr>
+        <tr>
+          <th>
+            <label class="block" for="user_password_confirmation">Confirm password</label>
+          </th>
+          <td>
+            <input type="password" name="user[password_confirmation]" id="user_password_confirmation" size="30" autocomplete="new-password">
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </form>
+</div>
+{% endblock %}

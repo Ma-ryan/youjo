@@ -1,0 +1,352 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{# Moebooru show.html.erb: provide :title, "title_tags.tr('_', ' ') | #id" (the source's `##{` is a literal # + interpolation) #}
+{% block title %}{{ post_title_tags|tags_display }} | #{{ post.id }}{% endblock %}
+{% block content %}
+<div id="post-view" data-post-id="{{ post.id }}" data-always-resize="{% if always_resize_images %}1{% else %}0{% endif %}" data-browse-url="/post/browse/#{{ post.id }}{% if pool_param %}/pool:{{ pool_param }}{% endif %}">
+  {# Status notices: the actions (approve/undelete/unflag are @require_POST forms, not links — a GET link 405s) sit after the text paragraph, never inside it, because the parser closes a paragraph at a form start tag (see .status-text in style.css). #}
+{% if post.status == "flagged" %}
+  <div class="status-notice">
+    <p class="status-text">This post was flagged for deletion by {% if flag_user != "system" %}<a href="/user/{{ flag_user|urlencode }}/">{{ flag_user }}</a>{% else %}{{ flag_user }}{% endif %}. Reason: {{ flag_reason }}.</p>
+    <span class="status-actions">
+    {% if is_janitor %}<form method="post" action="/post/{{ post.id }}/approve/" class="inline-form js-unflag">{% csrf_token %}<button type="submit" class="link-button">unflag this post</button></form>
+    {% elif user and post.flag_detail and user.id == post.flag_detail.user_id %}<form method="post" action="/post/{{ post.id }}/approve/" class="inline-form js-unflag">{% csrf_token %}<button type="submit" class="link-button">unflag this post</button></form>{% endif %}
+    {% if is_mod %} (<a href="/post/{{ post.id }}/delete/">delete</a>){% endif %}</span>
+  </div>
+  {% elif post.status == "pending" %}
+  <div class="status-notice" id="pending-notice">
+    <p class="status-text">This post is pending moderator approval.{% if flag_reason %} Reason: {{ flag_reason }}.{% endif %}</p>
+    <span class="status-actions">{% if is_janitor %} (<form method="post" action="/post/{{ post.id }}/approve/" class="inline-form">{% csrf_token %}<button type="submit" class="link-button">approve</button></form>){% endif %}{% if is_mod %} (<a href="/post/{{ post.id }}/delete/">delete</a>){% endif %}</span>
+  </div>
+  {% elif post.status == "deleted" %}
+  <div class="status-notice">
+    <p class="status-text">This post was deleted.
+    {% if post.flag_detail %}{% if is_mod and flag_user != "system" %} By: <a href="/user/{{ flag_user|urlencode }}/">{{ flag_user }}</a>.{% endif %} Reason: {{ flag_reason }}. MD5: {{ post.md5 }}{% endif %}</p>
+    <span class="status-actions">{% if is_janitor %} (<form method="post" action="/post/{{ post.id }}/undelete/" class="inline-form">{% csrf_token %}<button type="submit" class="link-button">undelete</button></form>){% endif %}</span>
+  </div>
+  {% endif %}
+  {% if post.is_held and post.status != "deleted" %}
+  <div class="status-notice" id="held-notice">
+    <p class="status-text">This post is held from the index by the poster.</p>
+    {% if can_activate %}
+    <span class="status-actions"> (<form method="post" action="/post/activate/" class="inline-form">{% csrf_token %}<input type="hidden" name="post_ids[]" value="{{ post.id }}"><button type="submit" class="link-button">Activate this post</button></form>)</span>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if resized and post.status != "deleted" %}
+  <div class="status-notice" id="resized_notice" style="display: none;">
+    <p>This image has been resized. Click on the <a href="{{ post.file_url }}" class="highres-show">View larger version</a> link in the sidebar for a high-quality version. <a href="#" class="js-hide-resized-notice">Hide this message</a>.</p>
+  </div>
+  {% endif %}
+  {% if post.parent_id %}
+  <div class="status-notice">
+    <p class="status-text">This post belongs to a <a href="/post/{{ post.parent_id }}/">parent post</a>.</p>
+    {% if is_contributor %}
+    <span class="advanced-editing status-actions"> (<form method="post" action="/post/{{ post.id }}/reparent/" class="inline-form" data-confirm="Make this post the parent of #{{ post.parent_id }}?">{% csrf_token %}<button type="submit" class="link-button">make this post the parent</button></form>)</span>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if child_ids %}
+  <div class="status-notice">
+    <p>This post has a <a href="/?tags=parent:{{ post.id }}">{{ child_ids|length|children_label }}</a>.
+    (<a href="/?tags=parent:{{ post.id }}">child posts</a>:
+    {% for cid in child_ids %}<a href="/post/{{ cid }}/">#{{ cid }}</a>{% if not forloop.last %}, {% endif %}{% endfor %})</p>
+  </div>
+  {% endif %}
+  {% for banner in pool_banners %}
+  <div class="status-notice" id="pool{{ banner.pool.id }}">
+    <p>
+      {% if banner.prev_post_id %}<a href="/post/{{ banner.prev_post_id }}/?pool_id={{ banner.pool.id }}">&laquo; Previous</a>{% endif %}
+      {% if banner.next_post_id %}<a href="/post/{{ banner.next_post_id }}/?pool_id={{ banner.pool.id }}">Next &raquo;</a>{% endif %}
+      This post is <span id="pool-seq-{{ banner.pool.id }}">{{ banner.sequence|pretty_sequence }}</span> in the <a href="/pool/{{ banner.pool.id }}/">{{ banner.pool.pretty_name }}</a> pool.
+      {% if banner.can_edit %}
+      <span class="advanced-editing">(<a href="#" class="js-pool-remove" data-post="{{ post.id }}" data-pool="{{ banner.pool.id }}" data-pool-name="{{ banner.pool.pretty_name }}">remove</a>, <a href="#" class="js-pool-change" data-post="{{ post.id }}" data-pool="{{ banner.pool.id }}" data-sequence="{{ banner.sequence }}">change page</a>{% if post.parent_id %}, <a href="#" class="js-pool-transfer" data-post="{{ post.id }}" data-pool="{{ banner.pool.id }}" data-pool-name="{{ banner.pool.pretty_name }}">transfer to parent</a>{% endif %})</span>
+      {% endif %}
+    </p>
+  </div>
+  {% endfor %}
+
+  <div class="sidebar">
+    {% include "booru_ui/_search.html" %}
+    {% include "booru_ui/_tags.html" %}
+
+    {# Moebooru _statistics_panel.html.erb: Id / Posted (relative time linking to a date: search, full %c date in the title, linked uploader) / Size (raster images only — Moebooru Post#image?) / Source (http(s): scheme stripped, 20 chars + "...", linked to normalized_source; otherwise plain) / Rating + vote-desc / Score with the inline star widget (stars + vote-up only for members; anonymous gets the empty span) / Favorited by. #}
+    <div id="stats" class="vote-container">
+      <h5>Statistics</h5>
+      <ul>
+        <li>Id: {{ post.id }}</li>
+        <li>Posted: <a title="{{ post.created_at|date:'D M d H:i:s Y' }}" href="/?tags=date:{{ post.created_at|date:'Y-m-d' }}">{{ post.created_at|timeago }}</a> by {% if post.creator %}<a href="/user/{{ post.creator.username|urlencode }}/">{{ post.creator.username }}</a>{% else %}Anonymous{% endif %}</li>
+        {% if is_admin and post.approver %}
+        <li>Approver: <a href="/user/{{ post.approver.username|urlencode }}/">{{ post.approver.username }}</a></li>
+        {% endif %}
+        {% if is_image_file %}
+        <li>Size: {{ post.width }}x{{ post.height }}</li>
+        {% endif %}
+        {% if post.source %}
+        {% if post.source|slice:":4" == "http" %}
+        <li>Source: <a href="{{ normalized_source }}" rel="nofollow noopener noreferrer" target="_blank">{{ source_display }}</a></li>
+        {% else %}
+        <li>Source: {{ post.source }}</li>
+        {% endif %}
+        {% endif %}
+        <li>Rating: {{ post.rating|pretty_rating }} <span class="vote-desc"></span></li>
+        <li>
+          Score: <span id="post-score-{{ post.id }}">{{ post.score }}</span>
+          <span class="stars standard-vote-widget" data-post-id="{{ post.id }}" data-user-vote="{{ user_vote }}">
+            {% if is_logged_in %}
+            <a href="#" class="star star-0 star-off" data-star="0"></a><a href="#" class="star star-1 star-off" data-star="1"></a><a href="#" class="star star-2 star-off" data-star="2"></a><a href="#" class="star star-3 star-off" data-star="3"></a><span class="vote-up-block"><a class="star vote-up" href="#"></a></span>
+            {% endif %}
+          </span>
+        </li>
+        <li>Favorited by: <span id="favorited-by">{% if favorited_by %}{% for name in favorited_by|slice:":6" %}<a href="/user/{{ name|urlencode }}/">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% if favorited_by|length > 6 %}<span id="remaining-favs" style="display: none;">, {% for name in favorited_by|slice:"6:" %}<a href="/user/{{ name|urlencode }}/">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span> <span>(<a href="#" class="js-favorite--show-more">{{ favorited_by|length|add:"-6" }} more</a>)</span>{% endif %}{% else %}no one{% endif %}</span></li>
+      </ul>
+    </div>
+
+    <div>
+      <h5>Options</h5>
+      <ul>
+        <li><a href="#" class="js-posts-show-edit-tab">Edit</a></li>
+        {% if post.status != "deleted" %}
+        {% if is_image_file %}
+        <li><a href="#" id="resize-image" class="js-post-resize">Resize image</a></li>
+        {% endif %}
+        {% if resized %}
+        <li><a href="{{ post.file_url }}" class="original-file-changed highres-show" id="highres-show">View larger version</a></li>
+        {% if has_jpeg %}
+        <li><a href="{{ post.jpeg_url }}" class="original-file-changed" id="jpeg-download">Download larger version ({{ post.jpeg_file_size|filesizeformat }} JPG)</a></li>
+        <li><a href="{{ post.file_url }}" class="original-file-changed" id="highres">Download {{ post.file_ext|upper }} ({{ post.file_size|filesizeformat }} {{ post.file_ext|upper }})</a></li>
+        {% else %}
+        <li><a href="{{ post.file_url }}" class="original-file-changed" id="highres">Download larger version ({{ post.file_size|filesizeformat }} {{ post.file_ext|upper }})</a></li>
+        {% endif %}
+        {% else %}
+        {% if has_jpeg %}
+        <li><a href="{{ post.jpeg_url }}" class="original-file-changed" id="jpeg-download">Download JPEG ({{ post.jpeg_file_size|filesizeformat }} JPG)</a></li>
+        {% endif %}
+        <li><a href="{{ post.file_url }}" class="original-file-unchanged" id="highres">Download image ({{ post.file_size|filesizeformat }} {{ post.file_ext|upper }})</a></li>
+        {% endif %}
+        {% endif %}
+        {% if can_delete and post.status != "deleted" %}
+        <li><a href="/post/{{ post.id }}/delete/">Delete</a></li>
+        {% endif %}
+        {% if post.status == "deleted" and is_janitor %}
+        <li><form method="post" action="/post/{{ post.id }}/undelete/" class="inline-form">{% csrf_token %}<button type="submit" class="link-button">Undelete</button></form></li>
+        {% endif %}
+        {% if post.status != "flagged" and post.status != "deleted" %}
+        <li><a href="/post/{{ post.id }}/flag/" class="js-post-flag" data-post-id="{{ post.id }}" data-level="member">Flag for deletion</a></li>
+        {% endif %}
+        {# Moebooru _options_panel: Add translation is gated on !deleted && image? && !note_locked; the client-side level gate (data-level) sends anonymous users to login. The two favourites <li>s are always rendered — init_add_to_favs shows exactly one based on the current vote (remove only at vote 3). Add to pool carries the advanced-editing class (hidden unless the profile enables advanced editing). #}
+        {% if is_image_file and not post.is_note_locked and post.status != "deleted" %}
+        <li><a class="js-notes-manager--create" data-post-id="{{ post.id }}" data-level="member" href="#">Add translation</a></li>
+        {% endif %}
+        <li id="add-to-favs"><a href="#">Add to favorites</a></li>
+        <li id="remove-from-favs"><a href="#">Remove from favorites</a></li>
+        {% if post.status == "pending" and is_janitor %}
+        <li><form method="post" action="/post/{{ post.id }}/approve/" class="inline-form" data-confirm="Approve this post?">{% csrf_token %}<button type="submit" class="link-button">Approve</button></form></li>
+        {% endif %}
+        {% if post.status != "deleted" %}
+        <li id="add-to-pool" class="advanced-editing"><a href="/pool/add_post/{{ post.id }}/" class="js-pool-select" data-post-id="{{ post.id }}">Add to pool</a></li>
+        {% endif %}
+        {% if post.status != "deleted" %}
+        <li id="set-avatar"><a href="/user/set_avatar/{{ post.id }}/">Set avatar</a></li>
+        {% endif %}
+        <li><a href="/history/?search=post%3A{{ post.id }}">Post history</a></li>
+      </ul>
+    </div>
+
+    {% if post_pools %}
+    <div>
+      <h5>Pools</h5>
+      <ul>
+        {% for pp in post_pools %}
+        <li><a href="/pool/{{ pp.pool_id }}/">{{ pp.pool.pretty_name }}</a>
+          {% if pp.sequence %}<span class="pool-seq" title="sequence: {{ pp.sequence }}">{{ pp.sequence|pretty_sequence }}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <div>
+      <h5>Related Posts</h5>
+      <ul>
+        <li>{% if prev_id %}<a href="/post/{{ prev_id }}/{% if pool_param %}?pool_id={{ pool_param }}{% endif %}">Previous</a>{% else %}Previous{% endif %}</li>
+        <li>{% if next_id %}<a href="/post/{{ next_id }}/{% if pool_param %}?pool_id={{ pool_param }}{% endif %}">Next</a>{% else %}Next{% endif %}</li>
+        {% if post.parent_id %}<li><a href="/post/{{ post.parent_id }}/">Parent</a></li>{% endif %}
+        <li><a href="/post/random/">Random</a></li>
+        {% if post.status != "deleted" and is_image_file %}
+        {# Image search for this post: dupes = near-exact only (threshold 0.9), similar = the default 0.5 floor (Moebooru post#similar). #}
+        <li><a href="/post/similar/?id={{ post.id }}&amp;threshold=0.9">Find dupes</a></li>
+        <li><a href="/post/similar/?id={{ post.id }}">Find similar</a></li>
+        {% endif %}
+      </ul>
+    </div>
+    <br>
+  </div>
+
+  <div class="content" id="right-col">
+    {% if post.status != "deleted" %}
+    <div class="post-image-wrap">
+      <div id="note-container" data-post-id="{{ post.id }}"
+           {% if not is_logged_in %}data-logged-in="0"{% endif %}>
+        {% for n in notes %}
+        <div class="note-box" id="note-box-{{ n.id }}"
+             style="width: {{ n.width }}px; height: {{ n.height }}px; top: {{ n.y }}px; left: {{ n.x }}px;">
+          <div class="note-corner" id="note-corner-{{ n.id }}"></div>
+        </div>
+        <div class="note-body" id="note-body-{{ n.id }}" title="Click to edit">{{ n.formatted_body|safe }}</div>
+        {% endfor %}
+      </div>
+      <script type="text/javascript">
+        // Raw note bodies for the editor (Moebooru: new Note(id, false, 'escaped body'))
+        window.__noteBodies = {};
+        {% for n in notes %}window.__noteBodies[{{ n.id }}] = "{{ n.body|escapejs }}";
+        {% endfor %}
+      </script>
+      {% if post.file_ext == "mp4" or post.file_ext == "webm" %}
+      <video id="image" class="image is-video"
+             large_width="{{ post.width }}" large_height="{{ post.height }}"
+             controls loop autoplay muted playsinline
+             poster="{{ post.sample_url|default:post.preview_url }}"
+             width="{% if use_sample and post.sample_width %}{{ post.sample_width }}{% else %}{{ post.width }}{% endif %}"
+             height="{% if use_sample and post.sample_height %}{{ post.sample_height }}{% else %}{{ post.height }}{% endif %}">
+        <source src="{{ post.file_url }}" type="video/{{ post.file_ext }}">
+        Your browser does not support HTML5 video.
+      </video>
+      {% elif is_image_file %}
+      {# Moebooru: bare large_width/large_height attributes (read by NotesManager.ratio) #}
+      <img id="image" class="image js-notes-manager--toggle js-notes-manager--image"
+           large_width="{{ post.width }}" large_height="{{ post.height }}"
+           src="{% if use_sample and post.sample_url %}{{ post.sample_url }}{% else %}{{ post.file_url }}{% endif %}"
+           alt="{{ post.cached_tags }}"
+           width="{% if use_sample and post.sample_width %}{{ post.sample_width }}{% else %}{{ post.width }}{% endif %}"
+           height="{% if use_sample and post.sample_height %}{{ post.sample_height }}{% else %}{{ post.height }}{% endif %}">
+      {% else %}
+      <h2><a href="{{ post.file_url }}">Download</a></h2>
+      <p>You must download this file manually.</p>
+      {% endif %}
+    </div>
+    <div style="margin-bottom: 1em;">
+      <p id="note-count"></p> {# filled by updateNoteCount() — Moebooru leaves it empty #}
+    </div>
+    {% endif %}
+
+    <div class="image-footer">
+      <h4>
+        <a href="#" class="js-posts-show-edit-tab">Edit</a> | <a href="#" class="js-posts-show-comments-tab">Respond</a>
+      </h4>
+    </div>
+
+    <div id="edit" style="display: none;">
+      <form id="edit-form" method="post" action="/post/{{ post.id }}/update/">
+        {% csrf_token %}
+        <input type="hidden" name="post[old_tags]" id="post_old_tags" value="{{ post.cached_tags }}">
+        <table class="form">
+          <tfoot>
+            <tr>
+              <td colspan="2"><input type="submit" name="commit" value="Save changes" tabindex="11" accesskey="s"></td>
+            </tr>
+          </tfoot>
+          <tbody>
+            {# Moebooru _edit.html.erb: the th help paragraphs (rating_info_html / tags_info_html) are hidden from privileged+ viewers; the radio values are the pretty labels (Moebooru Post::RatingMethods#rating= folds them to one letter). The Rating label's for= is hard-coded to the Questionable input in Moebooru (kept). #}
+            <tr>
+              <th width="15%">
+                <label class="block" for="post_rating_questionable">Rating</label>
+                {% if not is_privileged %}<p>Explicit tags include sex, pussy, penis, masturbation, blowjob, etc. (<a href="/help/ratings" target="_blank">help</a>)</p>{% endif %}
+              </th>
+              <td width="85%">
+                {% if post.is_rating_locked %}
+                <p>This post is rating locked.</p>
+                {% else %}
+                <label>
+                  <input type="radio" name="post[rating]" value="Explicit" id="post_rating_explicit" tabindex="1" {% if post.rating == "e" %}checked{% endif %}>
+                  Explicit
+                </label>
+
+                <label>
+                  <input type="radio" name="post[rating]" value="Questionable" id="post_rating_questionable" tabindex="2" {% if post.rating == "q" %}checked{% endif %}>
+                  Questionable
+                </label>
+
+                <label>
+                  <input type="radio" name="post[rating]" value="Safe" id="post_rating_safe" tabindex="3" {% if post.rating == "s" %}checked{% endif %}>
+                  Safe
+                </label>
+                {% endif %}
+              </td>
+            </tr>
+            <tr>
+              <th><label>Parent Post</label></th>
+              <td><input type="text" name="post[parent_id]" id="post_parent_id" size="10" tabindex="4" value="{{ post.parent_id|default_if_none:'' }}"></td>
+            </tr>
+            <tr>
+              <th><label class="block" for="post_is_shown_in_index">Shown in index</label></th>
+              <td><input type="hidden" name="post[is_shown_in_index]" value="0"><input type="checkbox" name="post[is_shown_in_index]" id="post_is_shown_in_index" tabindex="7" {% if post.is_shown_in_index %}checked{% endif %}></td>
+            </tr>
+            {% if is_privileged %}
+            <tr>
+              <th><label class="block" for="post_is_note_locked">Note locked</label></th>
+              <td><input type="checkbox" name="post[is_note_locked]" id="post_is_note_locked" tabindex="7" {% if post.is_note_locked %}checked{% endif %}></td>
+            </tr>
+            <tr>
+              <th><label class="block" for="post_is_rating_locked">Rating locked</label></th>
+              <td><input type="checkbox" name="post[is_rating_locked]" id="post_is_rating_locked" tabindex="8" {% if post.is_rating_locked %}checked{% endif %}></td>
+            </tr>
+            <tr class="advanced-editing">
+              <th><label class="block" for="post_frames_pending_string">Frames</label></th>
+              <td><input type="text" name="post[frames_pending_string]" id="post_frames_pending_string" size="40" value="{{ post.frames_pending }}"></td>
+            </tr>
+            {% endif %}
+            <tr>
+              <th><label class="block" for="post_source">Source</label></th>
+              <td><input type="text" name="post[source]" id="post_source" size="40" tabindex="9" value="{{ post.source }}"></td>
+            </tr>
+            <tr>
+              <th>
+                <label class="block" for="post_tags">Edit Tags</label>
+                {% if not is_privileged %}<p>Separate tags with spaces (<a href="/help/tags" target="_blank">help</a>)</p>{% endif %}
+              </th>
+              <td>
+                {# Moebooru _edit.html.erb: the textarea is readonly and the related-links row is omitted when the post can't be seen — can_be_seen_by? (no :show_deleted option here) is false for deleted posts for every viewer, including janitors/mods (verified on yande.re's deleted-post pages). #}
+                <textarea name="post[tags]" id="post_tags" cols="50" rows="4" tabindex="10"{% if post.status == "deleted" %} readonly{% endif %}>{{ edit_tags_display }}</textarea>
+                {% if post.status != "deleted" %}
+                <a href="#" data-toggle="related-tags" data-type="all">Related tags</a> |
+                <a href="#" data-toggle="related-tags" data-type="artist">Related artists</a> |
+                <a href="#" data-toggle="related-tags" data-type="char">Related characters</a> |
+                <a href="#" data-toggle="related-tags" data-type="copyright">Related copyrights</a> |
+                <a href="#" data-toggle="related-tags" data-type="circle">Related circles</a>
+                | <a href="#" data-toggle="related-tags" data-type="artist-url">Find artists</a>
+                {% endif %}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div>
+          <h5>Related Tags</h5>
+          <div style="margin-bottom: 1em;" id="related"><em>None</em></div>
+        </div>
+      </form>
+    </div>
+
+    <div id="comments" style="margin-top: 1em; max-width: 800px; width: 100%;">
+      <div class="response-list">
+        {% for c in comments %}
+        {% include "booru_ui/_comment.html" %}
+        {% empty %}
+        <p class="empty" style="padding: 4px 0;">No comments yet.</p>
+        {% endfor %}
+      </div>
+      <div style="clear: both;">
+        <div id="reply-{{ post.id }}">
+          <form method="post" action="/comment/create/">
+            {% csrf_token %}
+            <input type="hidden" name="comment[post_id]" id="comment_post_id" value="{{ post.id }}">
+            <textarea name="comment[body]" id="reply-text-{{ post.id }}" rows="7" style="width: 98%; margin-bottom: 4px;"></textarea>
+            <input type="submit" name="commit" value="Post">
+            <input type="submit" name="commit" value="Post without bumping">
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

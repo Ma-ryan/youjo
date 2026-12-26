@@ -1,0 +1,36 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}block user{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<div id="user-block" class="page">
+  <h4>Block <a href="/user/{{ user.username }}/">{{ user.username }}</a></h4>
+
+  {% if error %}<div class="status-notice">{{ error }}</div>{% endif %}
+
+  <form action="/user/block/{{ user.id }}/" method="post" id="edit-form">
+    {% csrf_token %}
+    <table class="form">
+      <tbody>
+        <tr>
+          <th width="15%"><label for="ban_reason">Reason</label></th>
+          <td><textarea id="ban_reason" name="ban[reason]" rows="5" cols="40" tabindex="1">{{ reason_value }}</textarea></td>
+        </tr>
+        <tr>
+          <th><label for="ban_duration">Duration (days)</label></th>
+          <td>
+            <input id="ban_duration" name="ban[duration]" size="10" tabindex="2"
+                   placeholder="blank = permanent" value="{{ duration_value }}">
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td></td>
+          <td><button type="submit" tabindex="3">Block</button></td>
+        </tr>
+      </tfoot>
+    </table>
+  </form>
+</div>
+{% endblock %}

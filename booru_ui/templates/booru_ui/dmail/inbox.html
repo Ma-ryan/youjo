@@ -1,0 +1,49 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}inbox{% endblock %}
+{% block content %}
+<h4>Inbox</h4>
+
+{% if not dmails %}
+<p>Your inbox is empty.</p>
+{% else %}
+<div class="mail">
+  <table width="100%" class="highlightable">
+    <thead>
+      <tr>
+        <th width="15%">From</th>
+        <th width="15%">To</th>
+        <th width="55%">Title</th>
+        <th width="15%">When</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in dmails %}
+      <tr class="{% cycle 'even' 'odd' %}" id="row-{{ d.id }}">
+        <td><a href="/user/{{ d.sender.username }}/">{{ d.sender.username }}</a></td>
+        <td><a href="/user/{{ d.to.username }}/">{{ d.to.username }}</a></td>
+        <td>
+          {% if d.sender_id == current_user.id %}
+          <a class="sent" href="/dmail/{{ d.id }}/">{{ d.display_title }}</a>
+          {% elif d.has_seen %}
+          <a class="received" href="/dmail/{{ d.id }}/">{{ d.display_title }}</a>
+          {% else %}
+          <strong><a class="received" href="/dmail/{{ d.id }}/">{{ d.display_title }}</a></strong>
+          {% endif %}
+        </td>
+        <td>{{ d.created_at|timeago }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if page_links %}{% include "booru_ui/_paginator.html" %}{% endif %}
+{% endblock %}
+
+{% block subnavbar %}
+<li><a href="/dmail/inbox/">Inbox</a></li>
+<li><a href="/dmail/compose/">Compose</a></li>
+<li><a href="/dmail/mark_all_read/">Mark all read</a></li>
+{% endblock %}

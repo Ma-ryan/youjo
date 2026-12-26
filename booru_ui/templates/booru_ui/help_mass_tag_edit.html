@@ -1,0 +1,18 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: mass tag edit{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Mass Tag Edit</h1>
+
+  <div class="section">
+    <p>Mass tag editing lets moderators update tags across every post matching a search query in a single operation via <a href="/tag/mass_edit/">/tag/mass_edit/</a>.</p>
+    <h4>Fields</h4>
+    <ul>
+      <li><strong>Predicate</strong>: Any standard post search query (for example, <code>-artist_name source:https://example.com/*</code>).</li>
+      <li><strong>Replacement</strong>: Space-separated tags to add or remove (prefix a tag with <code>-</code> to remove it).</li>
+    </ul>
+    <p>Use the <strong>Preview</strong> button before submitting to verify which posts will be updated.</p>
+  </div>
+</div>
+{% endblock %}

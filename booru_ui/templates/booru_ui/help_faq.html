@@ -1,0 +1,25 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: faq{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Frequently Asked Questions</h1>
+
+  <div class="section">
+    <h4>How can I get a higher account level?</h4>
+    <p>youjo has no invite system. Levels above Member are granted directly by a moderator; there is nothing to request or apply for. See <a href="/help/users">Accounts</a> for what each level can do.</p>
+
+    <h4>Why is my uploaded post pending?</h4>
+    <p>Posts uploaded by Member-level accounts start out <em>held</em> (pending) and do not appear in the main listing until a janitor or higher releases them. Posts by Privileged accounts and above go live immediately. You can see your held posts with <code>status:pending user:yourname</code>.</p>
+
+    <h4>How do I delete a tag?</h4>
+    <p>There is no tag deletion on youjo. Tags are only meaningful while posts use them — a tag with no posts simply returns no results. If a tag is badly named, mods maintain the <a href="/help/alias">alias</a> table to redirect it.</p>
+
+    <h4>Why can't I comment right now?</h4>
+    <p>Member-level accounts may post at most 2 comments per hour.</p>
+
+    <h4>Why can't I upload right now?</h4>
+    <p>Member-level accounts may create at most 16 posts per 24 hours.</p>
+  </div>
+</div>
+{% endblock %}

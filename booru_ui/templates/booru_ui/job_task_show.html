@@ -1,0 +1,26 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}job #{{ task.id }}{% endblock %}
+{% block content %}
+<div id="job-task-show">
+  <h4>Job #{{ task.id }}</h4>
+  <ul>
+    <li><strong>Type</strong>: {{ task.task_type }}</li>
+    <li><strong>Status</strong>: {{ task.status }}</li>
+    <li><strong>Data</strong>: {{ pretty }}</li>
+    {% if show_message %}<li><strong>Message</strong>: {{ task.status_message }}</li>{% endif %}
+  </ul>
+</div>
+{% endblock %}
+{% block subnavbar %}
+<li><a href="/job_task/">List</a></li>
+{% if is_error and is_admin %}<li><a href="/job_task/{{ task.id }}/restart/">Restart</a></li>{% endif %}
+{% if is_admin %}
+<li>
+  <form method="post" action="/job_task/{{ task.id }}/destroy/" class="inline-form"
+        onsubmit="return confirm('Delete this job task?');">
+    {% csrf_token %}
+    <button type="submit" class="link-button">Destroy</button>
+  </form>
+</li>
+{% endif %}
+{% endblock %}

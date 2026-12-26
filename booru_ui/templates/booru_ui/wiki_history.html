@@ -1,0 +1,47 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}wiki history{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_wiki_footer.html" %}{% endblock %}
+{% block content %}
+<div class="sidebar">
+  {% include "booru_ui/_wiki_sidebar.html" %}
+</div>
+<div class="content wiki" id="wiki-history">
+  <h2 class="title">History of {{ title|pretty_title }}</h2>
+
+  {% if rows %}
+  <form method="get" action="/wiki/diff/" id="wiki-history-form">
+    <input type="hidden" name="title" value="{{ title }}">
+    <table id="wiki-history-table" width="100%">
+      <thead>
+        <tr>
+          <th>From</th>
+          <th>To</th>
+          <th>Date</th>
+          <th>User</th>
+          <th>Changes</th>
+        </tr>
+      </thead>
+      <tfoot>
+        <tr>
+          <td colspan="2"><button type="submit">Compare</button></td>
+        </tr>
+      </tfoot>
+      <tbody>
+        {% for row in rows %}
+        <tr class="{% if forloop.counter|divisibleby:2 %}even{% else %}odd{% endif %}">
+          <td><input type="radio" name="from" value="{{ row.version.version }}" id="from_{{ row.version.version }}" {% if row.from_checked %}checked{% endif %}></td>
+          <td><input type="radio" name="to" value="{{ row.version.version }}" id="to_{{ row.version.version }}" {% if row.to_checked %}checked{% endif %}></td>
+          <td><a href="/wiki/show/?title={{ title|urlencode }}&amp;version={{ row.version.version }}">{{ row.version.updated_at|date:"Y-m-d H:i" }}</a></td>
+          <td>{% if row.version.user %}<a href="/user/{{ row.version.user.username }}/">{{ row.version.user.username }}</a>{% else %}Anonymous{% endif %}</td>
+          <td class="change">{{ row.change|safe }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </form>
+  {% else %}
+  <p>No history.</p>
+  {% endif %}
+</div>
+{% endblock %}

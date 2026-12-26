@@ -1,0 +1,6 @@
+{# Moebooru cloud_view: alphabetical tag links, ln(count)/divisor font steps, "N posts" tooltips. #}
+<div id="tag-list">
+  {% for name, size, count in cloud %}
+  <a href="/?tags={{ name|urlencode }}" style="font-size: {{ size }}em" title="{{ count }} posts">{{ name }}</a>
+  {% endfor %}
+</div>

@@ -1,0 +1,53 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}{{ pool.pretty_name }}{% endblock %}
+{% block subnavbar %}
+<li><a href="/pool/">List</a></li>
+<li><a href="/?tags=pool:{{ pool.id }}">Index view</a></li>
+<li><a href="/pool/{{ pool.id }}/{% if not browse_mode %}?browse_mode=1{% endif %}">Toggle view</a></li>
+{% if can_manage %}
+<li><a href="/pool/{{ pool.id }}/edit/">Edit</a></li>
+<li><a href="/pool/{{ pool.id }}/delete/">Delete</a></li>
+{% endif %}
+{% if can_edit %}
+<li><a href="/pool/{{ pool.id }}/order/">Order</a></li>
+<li><a href="/pool/{{ pool.id }}/import/">Import</a></li>
+{% endif %}
+{% if can_copy %}
+<li><a href="/pool/{{ pool.id }}/copy/">Copy</a></li>
+<li><a href="/pool/transfer_metadata/?to={{ pool.id }}">Transfer post data</a></li>
+{% endif %}
+<li><a href="/history/?search=pool%3A{{ pool.id }}">History</a></li>
+{% if is_logged_in and zip_has_posts %}<li><a href="/pool/{{ pool.id }}/zip/">Download ({{ zip_size_human }})</a></li>{% endif %}
+{% if is_logged_in %}<li><a href="/pool/new/">New</a></li>{% endif %}
+<li><a href="/help/pools">Help</a></li>
+{% if can_edit %}
+<li class="del-mode"><input type="checkbox" id="del-mode"><label for="del-mode">Delete mode</label></li>
+{% endif %}
+{% endblock %}
+{% block content %}
+<div id="pool-show"{% if browse_mode %} class="pool-browse-mode"{% endif %}>
+  <script type="text/javascript">
+    // Pool id for the delete-mode JS (Moebooru Pool.remove_post).
+    var POOL_ID = {{ pool.id }};
+  </script>
+  <h4>Pool: <a href="/?tags=pool:{{ pool.id }}">{{ pool.pretty_name }}</a></h4>
+  {% if pool.description %}
+  <div style="margin-bottom: 2em;"><div class="dtext">{{ pool.description|dtext }}</div></div>
+  {% endif %}
+  {% include "booru_ui/_hover.html" %}
+  <div style="margin-top: 1em;">
+  <ul id="post-list-posts">
+    {% for p in posts %}
+    {% include "booru_ui/_post_item.html" %}
+    {% empty %}
+    <li style="width: auto;">This pool has no posts yet.</li>
+    {% endfor %}
+  </ul>
+  {{ posts_meta|json_script:"posts-hover-data" }}
+  </div>
+</div>
+
+{% include "booru_ui/_paginator.html" %}
+<div style="display: none; text-align: center;" id="info">Delete mode: clicking a post removes it from this pool.</div>
+{% endblock %}

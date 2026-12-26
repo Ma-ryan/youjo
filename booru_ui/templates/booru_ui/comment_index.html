@@ -1,0 +1,80 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}comments{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_comment_footer.html" %}{% endblock %}
+{% block content %}
+{# Moebooru comment/index.html.erb — no sidebar, no heading; #333 card per post; boxed paginator. #}
+<div id="comment-list">
+  {% if not entries %}
+  <h4>No comments.</h4>
+  {% endif %}
+
+  {% for e in entries %}
+  <div class="post">
+    <div class="col1">
+      <a href="/post/{{ e.post.id }}/">
+        <img src="{{ e.post.preview_url }}" class="preview javascript-hide"
+             id="p{{ e.post.id }}"
+             data-tags="{{ e.post.cached_tags }} rating:{{ e.post.rating }} status:{{ e.post.status }}"
+             width="{{ e.post.preview_width }}" height="{{ e.post.preview_height }}"
+             alt="{{ e.post.cached_tags }}"
+             title="{{ e.post.cached_tags }}" loading="lazy" decoding="async">
+      </a>&nbsp;
+    </div>
+    <div class="col2" id="comments-for-p{{ e.post.id }}">
+      <div class="header">
+        <div>
+          <span class="info"><strong>Date</strong> {{ e.post.created_at|compact_time }}</span>
+          {% if e.post.creator %}
+          <span class="info"><strong>User</strong> <a href="/user/{{ e.post.creator.username }}/">{{ e.post.creator.username }}</a></span>
+          {% else %}
+          <span class="info"><strong>User</strong> Anonymous</span>
+          {% endif %}
+          <span class="info"><strong>Rating</strong> {{ e.post.rating|pretty_rating }}</span>
+          <span class="info vote-container"><strong>Score</strong> <span id="post-score-{{ e.post.id }}">{{ e.post.score }}</span>
+            <span class="stars standard-vote-widget" data-post-id="{{ e.post.id }}" data-user-vote="{{ e.user_vote }}">
+              {% if is_logged_in %}
+              <a href="#" class="star star-0 star-off" data-star="0"></a><a href="#" class="star star-1 star-off" data-star="1"></a><a href="#" class="star star-2 star-off" data-star="2"></a><a href="#" class="star star-3 star-off" data-star="3"></a><span class="vote-up-block"><a class="star vote-up" href="#"></a></span>
+              {% endif %}
+            </span>
+            <span class="vote-desc"></span>
+          </span>
+          {% if e.hidden %}
+          <span class="info"><strong>Hidden</strong> <a href="/post/{{ e.post.id }}/">{{ e.hidden }}</a></span>
+          {% endif %}
+        </div>
+        <div class="tags">
+          <strong>Tags</strong>
+          {% for t in e.typed_tags %}
+          <span class="{{ t.css_class }}"><a href="/?tags={{ t.name|urlencode }}">{{ t.display }}</a></span>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="response-list">
+        {% for c in e.comments %}
+        {% include "booru_ui/_comment.html" %}
+        {% endfor %}
+      </div>
+      {# Moebooru comment/_comments.html.erb: inline reply form, toggled by the link #}
+      <div style="clear: both;">
+        <h6 id="respond-link-{{ e.post.id }}">
+          <a href="#" class="js-comment--show-reply-form" data-comment-post-id="{{ e.post.id }}">Reply &raquo;</a>
+        </h6>
+        <div id="reply-{{ e.post.id }}" style="display: none;">
+          <form method="post" action="/comment/create/">
+            {% csrf_token %}
+            <input type="hidden" name="comment[post_id]" value="{{ e.post.id }}">
+            <input type="hidden" name="comment[return_to]" value="index">
+            <textarea name="comment[body]" id="reply-text-{{ e.post.id }}" rows="7" style="width: 98%; margin-bottom: 4px;"></textarea>
+            <input type="submit" name="commit" value="Post">
+            <input type="submit" name="commit" value="Post without bumping">
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% include "booru_ui/_paginator.html" %}
+</div>
+{% endblock %}

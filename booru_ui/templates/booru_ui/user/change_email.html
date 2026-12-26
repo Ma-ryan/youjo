@@ -1,0 +1,33 @@
+{% extends "booru_ui/user/settings_base.html" %}
+{% block title %}change email address{% endblock %}
+{% block settings_content %}
+<h1>Change Email Address</h1>
+{% if error %}<div class="status-notice">{{ error }}</div>{% endif %}
+<div id="user-edit">
+  <form action="/user/email/" method="post">
+    {% csrf_token %}
+    <table class="form">
+      <tbody>
+        <tr>
+          <th>Current Email</th>
+          <td>{% if user.email %}{{ user.email }}{% else %}none{% endif %}</td>
+        </tr>
+        <tr>
+          <th><label for="user_email">New Email</label></th>
+          <td><input type="email" name="user[email]" id="user_email" autocomplete="email"></td>
+        </tr>
+        <tr>
+          <th><label for="user_current_password">Current password</label></th>
+          <td><input type="password" name="user[current_password]" id="user_current_password" autocomplete="current-password"></td>
+        </tr>
+        <tr>
+          <td>
+            <button type="submit">Save</button>
+            <a href="/user/settings/" class="text-button">Cancel</a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </form>
+</div>
+{% endblock %}

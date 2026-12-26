@@ -1,0 +1,88 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}batch uploads{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<div id="batch-index" class="page">
+  <h4>Batch Uploads</h4>
+
+  {% if notice and notice != request.GET.notice %}<div class="status-notice">{{ notice }}</div>{% endif %}
+
+  <table width="100%" class="highlightable">
+    <thead>
+      <tr>
+        <th width="5%">#</th>
+        <th width="10%">Username</th>
+        <th width="10%">URL</th>
+        <th width="25%">Tags</th>
+        <th width="45%">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr class="{% cycle 'even' 'odd' %}">
+        <td>{{ item.id }}</td>
+        <td><a href="/user/{{ item.user.username }}/">{{ item.user.username }}</a></td>
+        <td>{{ item.url|basename }}</td>
+        <td>{{ item.tags }}</td>
+        <td>
+          {% if item.status == "error" %}
+            {% if item.data.post_id %}
+              <a href="/post/{{ item.data.post_id }}/">#{{ item.data.post_id }}</a> already exists
+            {% else %}
+              {{ item.data.error|default:"" }}
+            {% endif %}
+          {% elif item.status == "pending" %}
+            {% if item.active %}Uploading{% else %}Pending{% endif %}
+          {% elif item.status == "paused" %}
+            Paused
+          {% elif item.status == "finished" %}
+            Post <a href="/post/{{ item.data.post_id }}/">#{{ item.data.post_id }}</a> complete
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5">No queued uploads.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="batch-buttons">
+    <form action="/batch/create/" method="get">
+      <button type="submit" name="queue" value="1">Queue Uploads</button>
+    </form>
+
+    <form action="/batch/update/" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="do" value="retry">
+      <button type="submit">Retry failed</button>
+    </form>
+
+    <form action="/batch/update/" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="do" value="clear_finished">
+      <button type="submit">Clear</button>
+    </form>
+
+    <form action="/batch/update/" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="do" value="abort_all">
+      <button type="submit">Cancel</button>
+    </form>
+
+    <form action="/batch/update/" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="do" value="pause">
+      <button type="submit">Pause</button>
+    </form>
+
+    <form action="/batch/update/" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="do" value="unpause">
+      <button type="submit">Resume</button>
+    </form>
+  </div>
+
+  {% if page_links %}{% include "booru_ui/_paginator.html" %}{% endif %}
+</div>
+{% endblock %}

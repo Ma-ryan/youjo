@@ -1,0 +1,146 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}image search{% endblock %}
+{% block content %}
+{# Moebooru post#similar (similar.html.erb): search form (url/file), mode menu, options (show more = threshold 0), duplicate banner, and the match grid with a similarity % per cell (the source cell reads "Image"). #}
+<div id="post-list"{% if source_post %} data-similar-source-id="{{ source_post.id }}"{% endif %}>
+  <div class="sidebar">
+    {% include "booru_ui/_search.html" %}
+    {% if is_privileged %}
+    <div style="margin-bottom: 1em;" id="mode-box" class="advanced-editing">
+      <h5>Mode</h5>
+      <form onsubmit="return false;" action="">
+        <div>
+          <select name="mode" id="mode" style="width: 13em;">
+            <option value="view">View posts</option>
+            {% if source_post %}
+            <option value="reparent">Reparent</option>
+            <option value="dupe">Flag duplicate</option>
+            {% endif %}
+            <option value="edit">Edit posts</option>
+            <option value="flag">Flag post</option>
+            <option value="apply-tag-script">Apply tag script</option>
+          </select>
+        </div>
+      </form>
+    </div>
+    {% include "booru_ui/_tag_script.html" %}
+    {% endif %}
+    {% include "booru_ui/_blacklists.html" %}
+    {% include "booru_ui/_tags.html" %}
+
+    <div style="margin-top: 1em;">
+      <h5>Options</h5>
+      <ul>
+        {% if not threshold_set %}
+        <li><a href="?{% if post_id %}id={{ post_id }}&amp;{% endif %}{% if search_id %}search_id={{ search_id }}&amp;{% endif %}threshold=0">Show more</a></li>
+        {% endif %}
+        {% if url_value %}
+        <li><a href="/upload/?url={{ url_value|urlencode }}{% if upload_tags %}&amp;tags={{ upload_tags|urlencode }}{% endif %}{% if upload_rating %}&amp;rating={{ upload_rating|urlencode }}{% endif %}{% if upload_parent %}&amp;parent={{ upload_parent|urlencode }}{% endif %}">Upload this image</a></li>
+        {% endif %}
+        <li><a href="/post/similar/">Search a different image</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="content">
+    {% if source_post %}
+    <div id="duplicate">
+      <p>The following posts are similar to post <a href="/post/{{ source_post.id }}/">#{{ source_post.id }}</a>. Review the <a href="/wiki/show/?title=duplicate">duplicate guide</a>:</p>
+      <ul>
+        {% if is_privileged %}
+        <li><a href="#" class="js-similar-mode" data-mode="reparent">Reparent</a> — click a post to make it the parent of #{{ source_post.id }}.</li>
+        <li><a href="#" class="js-similar-mode" data-mode="dupe">Flag duplicate</a> — click a better version to flag #{{ source_post.id }} as a duplicate.</li>
+        {% endif %}
+        {% if can_delete_source %}
+        <li>
+          <form method="post" action="/post/{{ source_post.id }}/delete/" class="inline-form" data-confirm="Delete post #{{ source_post.id }} as duplicate?">
+            {% csrf_token %}
+            <input type="hidden" name="reason" value="duplicate">
+            <button type="submit" class="link-button">Delete post #{{ source_post.id }} as duplicate</button>
+          </form>
+        </li>
+        {% endif %}
+      </ul>
+      <div id="blacklisted-notice" style="display: none; margin-top: 0.4em;">
+        <b>Note:</b> Some results are hidden by your blacklist. Check Hidden Posts in the sidebar.
+      </div>
+    </div>
+    {% endif %}
+
+    <div id="quick-edit" style="display: none;" class="top-corner-float">
+      <form id="quick-edit-form" action="/post/update_batch.json" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="post_id" id="quick-edit-post-id" value="">
+        <h4 style="float: right;">Edit Tags</h4>
+        <textarea name="post[tags]" id="quick-edit-tags" cols="60" rows="2"></textarea>
+        <input type="submit" value="Update">
+        <input type="button" value="Cancel" class="cancel">
+      </form>
+    </div>
+
+    {% include "booru_ui/_hover.html" %}
+
+    {% if not initial %}
+    <h3>Image Search</h3>
+    <p class="help-text">
+      Find visually similar posts: pick a source post, or upload an image
+      (or paste a URL) to search against every post on the board. Matches
+      are ranked by perceptual similarity; scores are calibrated
+      (Danbooru's power curve — raw dHash runs high on weak matches), so
+      85%+ is a likely duplicate and 40%+ a likely match.
+    </p>
+
+    {% if error %}<div class="status-notice"><p>{{ error }}</p></div>{% endif %}
+
+    <form id="similar-form" method="post" action="/post/similar/"
+          enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if search_id %}<input type="hidden" name="search_id" value="{{ search_id }}">{% endif %}
+      {% if threshold_set %}<input type="hidden" name="threshold" value="{{ threshold }}">{% endif %}
+      <table class="form">
+        <tbody>
+          <tr>
+            <th><label for="url">Source URL</label></th>
+            <td><input type="text" name="url" id="url" size="50"
+                       value="{{ url_value }}" autocomplete="off"
+                       placeholder="https://.../image.jpg"></td>
+          </tr>
+          <tr>
+            <th width="20%"><label for="file">File</label></th>
+            <td width="80%"><input type="file" name="file" id="file" accept="image/*"></td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr><td colspan="2"><button type="submit">Search</button></td></tr>
+        </tfoot>
+      </table>
+    </form>
+    {% endif %}
+
+    {% if searched and not error %}
+    <div style="margin-top: 1em;">
+      {% if source_thumb %}
+      <p id="search-source">
+        Searching the uploaded image
+        ({% if source_width %}{{ source_width }} x {{ source_height }}{% else %}{{ search_id }}{% endif %})
+        <a id="source-thumb" href="{{ source_thumb }}">
+          <img src="{{ source_thumb }}" alt="Search image" style="max-width: 150px; max-height: 150px;">
+        </a>
+      </p>
+      {% endif %}
+      {% if items %}
+      {# Moebooru _posts.html.erb: blacklist_options.exclude = @search_id on the image-search page (the saved-search id of an uploaded source, if any). #}
+      <ul id="similar-results"{% if search_id %} data-blacklist-exclude="{{ search_id }}"{% endif %}>
+        {% for p, similarity in items %}
+        {% include "booru_ui/_post_item.html" with p=p similarity=similarity blacklisting=True %}
+        {% endfor %}
+      </ul>
+      {{ posts_meta|json_script:"posts-hover-data" }}
+      {% else %}
+      <p class="empty">No similar posts found.</p>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

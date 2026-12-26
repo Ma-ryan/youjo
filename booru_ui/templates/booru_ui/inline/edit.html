@@ -1,0 +1,128 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}inline #{{ inline.id }}{% endblock %}
+{% block subnavbar %}
+<li><a href="/inline/">List</a></li>
+{% if can_manage %}
+<li>
+  <form action="/inline/delete/{{ inline.id }}/" method="post" class="inline-form"
+        onsubmit="return confirm('Delete this group of images?');">
+    {% csrf_token %}
+    <button type="submit" class="link-button">Delete</button>
+  </form>
+</li>
+<li><a href="/inline/{{ inline.id }}/crop/">Crop</a></li>
+{% endif %}
+{% if is_logged_in %}
+<li>
+  <form action="/inline/copy/{{ inline.id }}/" method="post" class="inline-form">
+    {% csrf_token %}
+    <button type="submit" class="link-button">Copy</button>
+  </form>
+</li>
+{% endif %}
+{% endblock %}
+{% block content %}
+<div id="inline-edit-page">
+  <h4>
+    Inline tag: image #{{ inline.id }}
+    {% if can_manage %}
+    | <a href="#" onclick="return InlineImage.expand('inline-{{ inline.id }}-0');">Preview</a>
+    {% if inline.inline_images.all|length < 9 %}
+    | <a href="#" id="post-add-button" onclick="show_post_add(); return false;">Add image</a>
+    {% endif %}
+    {% endif %}
+  </h4>
+  <p></p>
+
+  {% if add_error %}<div class="status-notice">{{ add_error }}</div>{% endif %}
+
+  {% if can_manage %}
+  <div id="post-add" style="display: none;">
+    <form action="/inline/{{ inline.id }}/add_image/" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <table class="form">
+        <tbody>
+          <tr>
+            <th width="15%"><label for="image_file">File</label></th>
+            <td width="85%"><input type="file" name="image[file]" id="image_file" size="50" tabindex="1"></td>
+          </tr>
+          <tr>
+            <th><label for="image_source">Source</label></th>
+            <td>
+              <input type="text" name="image[source]" id="image_source" size="50" tabindex="2">
+              <button type="submit">Add image</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div style="width: 100%; overflow: auto;">
+  {{ inline_block }}
+</div>
+
+{% if can_manage %}
+<div id="inline-edit">
+  {% for image in inline.inline_images.all %}
+  <form action="/inline/delete_image/{{ image.id }}/" method="post" id="delete-image-{{ image.id }}">{% csrf_token %}</form>
+  {% endfor %}
+
+  <form action="/inline/{{ inline.id }}/update/" method="post">
+    {% csrf_token %}
+    <label for="inline_description">Description:</label>
+    <br>
+    <span id="inline-description">
+      <a id="inline-description-edit-button" href="#" onclick="show_edit_desc(); return false;">
+        {% if inline.description %}{{ inline.description|dtext }}{% else %}click to add a description for this set{% endif %}
+      </a>
+      <br>
+    </span>
+
+    <div id="inline-description-edit" style="display: none;">
+      <textarea name="inline[description]" id="inline_description" cols="40" rows="5">{{ inline.description }}</textarea>
+    </div>
+    <br>
+
+    {% for image in inline.inline_images.all %}
+    <div id="inline-{{ image.id }}" class="inline-image-entry" style="margin-bottom: 1.5em;">
+      <div style="height: 1.6em;">
+        <span style="line-height: 1.6em;">
+          <a href="#" onclick="if(confirm('Remove this image?')) document.getElementById('delete-image-{{ image.id }}').submit(); return false;">Remove image</a>
+          | <a href="#" onclick="return orderShift({{ image.id }}, -1);">Move up</a>
+          | <a href="#" onclick="return orderShift({{ image.id }}, +1);">Move down</a>
+          |
+          <a href="#" id="image-description-{{ image.id }}" onclick="show_edit_inline_desc({{ image.id }}); return false;">
+            {% if image.description %}{{ image.description }}{% else %}Add description{% endif %}
+          </a>
+          <span id="image-description-edit-{{ image.id }}" style="display: none;">
+            <input type="text" name="image[{{ image.id }}][description]" value="{{ image.description }}" size="40">
+          </span>
+        </span>
+      </div>
+      <img style="display: inline" src="{{ image.preview_url }}" width="{{ image.preview_dimensions.0 }}" height="{{ image.preview_dimensions.1 }}" loading="lazy" decoding="async">
+
+      <input type="hidden" name="image[{{ image.id }}][sequence]" value="{{ image.sequence }}" size="10" class="inline-sequence">
+    </div>
+    {% endfor %}
+
+    <button type="submit">Save changes</button>
+  </form>
+</div>
+{% else %}
+<div id="inline-edit">
+  {% if inline.description %}
+  <div id="inline-description" style="margin: 1em 0;">{{ inline.description|dtext }}</div>
+  {% endif %}
+  {% for image in inline.inline_images.all %}
+  <div id="inline-{{ image.id }}" class="inline-image-entry" style="margin-bottom: 1.5em;">
+    {% if image.description %}<div style="margin-bottom: 0.3em;">{{ image.description }}</div>{% endif %}
+    <img style="display: inline" src="{{ image.preview_url }}" width="{{ image.preview_dimensions.0 }}" height="{{ image.preview_dimensions.1 }}" loading="lazy" decoding="async">
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

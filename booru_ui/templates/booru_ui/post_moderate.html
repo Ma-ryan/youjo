@@ -1,0 +1,119 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}moderate posts{% endblock %}
+{% block content %}
+<div id="post-moderate">
+  <form method="get" action="/post/moderate/" style="margin-bottom: 1.5em;">
+    <input type="text" name="query" id="moderate-query" size="40" value="{{ query|default:'' }}" placeholder="Filter posts (e.g. user:alice)">
+    <input type="submit" value="Search">
+  </form>
+
+  <div style="margin-bottom: 2em;">
+    <h2>Pending Posts</h2>
+    {% if pending_posts %}
+    <form method="post" action="/post/moderate/" id="moderate-pending-form">
+      {% csrf_token %}
+      <input type="hidden" name="reason" id="moderate-reason-pending" value="">
+      {% if query %}<input type="hidden" name="query" value="{{ query }}">{% endif %}
+      <table width="100%">
+        <tfoot>
+          <tr>
+            <td colspan="3">
+              <button type="button" class="js-mod-select-all" data-group=".p">Select All</button>
+              <button type="button" class="js-mod-select-invert" data-group=".p">Invert Selection</button>
+              <input type="submit" name="commit" value="Approve">
+              <input type="submit" name="commit" value="Delete" class="js-mod-delete" data-reason-input="moderate-reason-pending">
+            </td>
+          </tr>
+        </tfoot>
+        <tbody>
+          {% for p in pending_posts %}
+          <tr class="{% if p.score > 2 %}good{% elif p.score < -2 %}bad{% endif %} {% if forloop.counter|divisibleby:2 %}odd{% else %}even{% endif %}">
+            <td width="1%"><input type="checkbox" class="p" name="ids[{{ p.id }}]" value="1"></td>
+            <td width="160">
+              <a href="/post/{{ p.id }}/">
+                <img src="{{ p.preview_url }}" width="{{ p.preview_width }}" height="{{ p.preview_height }}" alt="{{ p.cached_tags|truncatechars:60 }}" loading="lazy" decoding="async">
+              </a>
+            </td>
+            <td class="checkbox-cell">
+              <ul>
+                <li>
+                  Uploaded by
+                  {% if p.creator %}<a href="/user/{{ p.creator.username|urlencode }}/">{{ p.creator.username }}</a> (<a href="/post/moderate/?query=user:{{ p.creator.username|urlencode }}">mod</a>){% else %}Anonymous{% endif %},
+                  {{ p.created_at|timeago }}
+                </li>
+                <li>Rating: {{ p.rating|pretty_rating }}</li>
+                {% if p.parent_id %}<li>Parent: <a href="/post/moderate/?query=parent:{{ p.parent_id }}">{{ p.parent_id }}</a></li>{% endif %}
+                <li>Tags: {{ p.cached_tags }}</li>
+                <li>Score: <span id="post-score-{{ p.id }}">{{ p.score }}</span></li>
+                {% if p.flag_detail %}
+                <li>Reason: {{ p.flag_detail.reason }} ({% if p.flag_detail.user %}<a href="/user/{{ p.flag_detail.user.username|urlencode }}/">{{ p.flag_detail.user.username }}</a>{% else %}automatic flag{% endif %})</li>
+                {% endif %}
+                <li>Size: {{ p.file_size|filesizeformat }}, {{ p.width }}x{{ p.height }}{% if p|mpixels %} ({{ p|mpixels }}){% endif %}</li>
+              </ul>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </form>
+    {% else %}
+    <p class="empty">No pending posts.</p>
+    {% endif %}
+  </div>
+
+  <div>
+    <h2>Flagged Posts</h2>
+    {% if flagged_posts %}
+    <form method="post" action="/post/moderate/" id="moderate-flagged-form">
+      {% csrf_token %}
+      <input type="hidden" name="reason2" id="moderate-reason-flagged" value="">
+      {% if query %}<input type="hidden" name="query" value="{{ query }}">{% endif %}
+      <table width="100%">
+        <tfoot>
+          <tr>
+            <td colspan="3">
+              <button type="button" class="js-mod-select-all" data-group=".f">Select All</button>
+              <button type="button" class="js-mod-select-invert" data-group=".f">Invert Selection</button>
+              <input type="submit" name="commit" value="Approve">
+              <input type="submit" name="commit" value="Delete" class="js-mod-delete" data-reason-input="moderate-reason-flagged">
+            </td>
+          </tr>
+        </tfoot>
+        <tbody>
+          {% for p in flagged_posts %}
+          <tr class="{% if forloop.counter|divisibleby:2 %}odd{% else %}even{% endif %}">
+            <td width="1%"><input type="checkbox" class="f" name="ids[{{ p.id }}]" value="1"></td>
+            <td width="160">
+              <a href="/post/{{ p.id }}/">
+                <img src="{{ p.preview_url }}" width="{{ p.preview_width }}" height="{{ p.preview_height }}" alt="{{ p.cached_tags|truncatechars:60 }}" loading="lazy" decoding="async">
+              </a>
+            </td>
+            <td class="checkbox-cell">
+              <ul>
+                <li>
+                  Uploaded by
+                  {% if p.creator %}<a href="/user/{{ p.creator.username|urlencode }}/">{{ p.creator.username }}</a> (<a href="/post/moderate/?query=user:{{ p.creator.username|urlencode }}">mod</a>){% else %}Anonymous{% endif %},
+                  {{ p.created_at|timeago }}
+                </li>
+                <li>Rating: {{ p.rating|pretty_rating }}</li>
+                {% if p.parent_id %}<li>Parent: <a href="/post/moderate/?query=parent:{{ p.parent_id }}">{{ p.parent_id }}</a></li>{% endif %}
+                <li>Tags: {{ p.cached_tags }}</li>
+                <li>Score: <span id="post-score-{{ p.id }}">{{ p.score }}</span> (<a href="#" class="js-mod-vote-clear" data-post-id="{{ p.id }}">vote down</a>)</li>
+                {% if p.flag_detail %}
+                <li>Reason: {{ p.flag_detail.reason }} ({% if p.flag_detail.user %}<a href="/user/{{ p.flag_detail.user.username|urlencode }}/">{{ p.flag_detail.user.username }}</a>{% else %}automatic flag{% endif %})</li>
+                {% endif %}
+                <li>Size: {{ p.file_size|filesizeformat }}, {{ p.width }}x{{ p.height }}{% if p|mpixels %} ({{ p|mpixels }}){% endif %}</li>
+              </ul>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </form>
+    {% else %}
+    <p class="empty">No flagged posts.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

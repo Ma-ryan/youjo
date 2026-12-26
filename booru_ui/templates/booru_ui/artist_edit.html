@@ -1,0 +1,62 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}edit {{ artist.name }}{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_artist_footer.html" %}{% endblock %}
+{% block content %}
+<div id="artist-update">
+  <div class="sidebar">
+    {% include "booru_ui/_search.html" %}
+    {% include "booru_ui/_tags.html" %}
+  </div>
+  <div class="content">
+    <h3>Edit artist</h3>
+    {% if request.GET.error %}<div class="error">{{ request.GET.error }}</div>{% endif %}
+
+    <div id="preview" style="display: none; margin: 1em 0;"></div>
+
+    <form method="post" action="/artist/{{ artist.id }}/update/">
+      {% csrf_token %}
+      <table class="form">
+        <tbody>
+          <tr>
+            <th width="15%"><label for="artist_name">Name</label></th>
+            <td width="85%"><input type="text" id="artist_name" name="artist[name]" value="{{ name }}" size="80">
+            <p>Renaming also renames the notes page.</p></td>
+          </tr>
+          <tr>
+            <th><label for="artist_alias_names">Aliases</label></th>
+            <td><input type="text" id="artist_alias_names" name="artist[alias_names]" value="{{ alias_names }}" size="80">
+            <p>Comma-separated names that alias this artist.</p></td>
+          </tr>
+          <tr>
+            <th><label for="artist_member_names">Members</label></th>
+            <td><input type="text" id="artist_member_names" name="artist[member_names]" value="{{ member_names }}" size="80">
+            <p>Comma-separated group members (for a group artist).</p></td>
+          </tr>
+          <tr>
+            <th><label for="artist_urls">URLs</label></th>
+            <td><textarea id="artist_urls" name="artist[urls]" rows="6" cols="80">{{ urls }}</textarea>
+            <p>One URL per line.</p></td>
+          </tr>
+          <tr>
+            <th><label for="artist_notes">Notes</label></th>
+            <td><textarea id="artist_notes" name="artist[notes]" rows="6" cols="80" {% if notes_locked %}disabled title="This artist's notes page is locked"{% endif %}>{{ notes }}</textarea>
+            {% if notes_locked %}<p>The notes page is locked; unlock it from the wiki to edit.</p>{% endif %}</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="2">
+              <button type="submit">Save</button>
+              <button type="button" class="js-artist-preview">Preview</button>
+              <a href="/artist/{{ artist.id }}/">Cancel</a>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </form>
+
+    {% include "booru_ui/_dtext_reference.html" %}
+  </div>
+</div>
+{% endblock %}

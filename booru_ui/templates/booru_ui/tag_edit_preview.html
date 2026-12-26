@@ -1,0 +1,11 @@
+{# Moebooru tag/edit_preview.html.erb — fetched by the mass-edit Preview button into #preview (no layout). One linked preview image per post, title = cached tags, 2em margin. #}
+{% load booru_extras %}
+{% for p in posts %}
+<a href="/post/{{ p.id }}/" title="{{ p.cached_tags }}">
+  <img src="{{ p.preview_url }}" width="{{ p.preview_width }}"
+       height="{{ p.preview_height }}" style="margin: 2em;"
+       alt="{{ p.cached_tags|truncatechars:80 }}" loading="lazy">
+</a>
+{% empty %}
+<p>No posts found.</p>
+{% endfor %}

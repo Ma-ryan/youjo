@@ -1,0 +1,50 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}order pool: {{ pool.pretty_name }}{% endblock %}
+{% block subnavbar %}
+<li><a href="/pool/">List</a></li>
+<li><a href="/pool/{{ pool.id }}/">{{ pool.pretty_name }}</a></li>
+{% endblock %}
+{% block content %}
+<div id="pool-order" class="page">
+  <h3>Order: <a href="/pool/{{ pool.id }}/">{{ pool.pretty_name }}</a></h3>
+  <p>Set the order (sequence) of each post in the pool. Numeric sequences sort naturally; blank or text values sort after numbers.</p>
+
+  <form action="/pool/{{ pool.id }}/order/" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="id" value="{{ pool.id }}">
+    <table class="form">
+      <thead>
+        <tr>
+          <th></th>
+          <th>Order</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pp in pool_posts %}
+        <tr>
+          <td>
+            <a href="/post/{{ pp.post.id }}/"><img src="{{ pp.post.preview_url }}" width="{{ pp.post.preview_width|default:150 }}" height="{{ pp.post.preview_height|default:150 }}" style="max-width: 150px; max-height: 150px; width: auto; height: auto;" title="{{ pp.post.cached_tags }}" alt="{{ pp.post.cached_tags|truncatechars:60 }}" loading="lazy" decoding="async"></a>
+          </td>
+          <td>
+            <input type="text" name="pool_post_sequence[{{ pp.id }}]" value="{{ pp.sequence }}" class="pp" size="5" tabindex="1" data-post-id="{{ pp.post.id }}">
+            <a href="#" class="pp-shift text-button" data-offset="1" title="+1">&#43;1</a>
+            <a href="#" class="pp-shift text-button" data-offset="-1" title="-1">&#8722;1</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="2">
+            <button type="submit">Save</button>
+            <button type="button" id="pool-order-autofill">Auto order</button>
+            <button type="button" id="pool-order-reverse">Reverse</button>
+            <a href="/pool/{{ pool.id }}/">Cancel</a>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </form>
+</div>
+{% endblock %}

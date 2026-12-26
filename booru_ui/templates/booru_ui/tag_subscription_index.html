@@ -1,0 +1,91 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}edit tag subscriptions{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<h4>Edit Tag Subscriptions</h4>
+<p>
+  Subscriptions are named saved searches (up to {{ max_subs }}). On the site
+  they are available as <code>sub:{{ current_user.username }}:name</code>, and
+  visible ones are shown on your profile.
+</p>
+
+{% if error %}<div class="status-notice"><p>{{ error }}</p></div>{% endif %}
+
+{% for s in subscriptions %}
+<form id="sub-edit-{{ s.id }}" action="/tag_subscription/{{ s.id }}/update/" method="post">{% csrf_token %}</form>
+{% endfor %}
+{% if subscriptions|length < max_subs %}
+<form id="sub-create-form" action="/tag_subscription/create/" method="post">{% csrf_token %}</form>
+{% endif %}
+
+<table width="100%" class="highlightable">
+  <thead>
+    <tr>
+      <th width="3%"></th>
+      <th width="18%">Name</th>
+      <th width="57%">Tags</th>
+      <th width="12%">Visibility</th>
+      <th width="10%"></th>
+    </tr>
+  </thead>
+  <tbody id="tag-subscription-body">
+    {% for s in subscriptions %}
+    <tr class="{% cycle 'even' 'odd' %}">
+      <td>
+        <form action="/tag_subscription/{{ s.id }}/delete/" method="post" class="inline-form"
+              data-confirm="Delete the &quot;{{ s.name }}&quot; subscription?">
+          {% csrf_token %}
+          <button type="submit" class="link-button" title="Delete subscription">&#8722;</button>
+        </form>
+      </td>
+      <td>
+        <input type="text" form="sub-edit-{{ s.id }}" name="name" value="{{ s.name }}" style="width: 100%;" maxlength="64" required
+               title="Subscription name (shown on your profile)">
+      </td>
+      <td>
+        <input type="text" form="sub-edit-{{ s.id }}" name="tag_query" value="{{ s.tag_query }}" style="width: 100%;" maxlength="512" required
+               placeholder="e.g. hatsune_miku rating:s -solo" title="Tag query (any valid search)">
+      </td>
+      <td>
+        <select name="is_visible_on_profile" form="sub-edit-{{ s.id }}" title="Shown on your profile page">
+          <option value="1"{% if s.is_visible_on_profile %} selected{% endif %}>Visible</option>
+          <option value="0"{% if not s.is_visible_on_profile %} selected{% endif %}>Hidden</option>
+        </select>
+      </td>
+      <td>
+        <button type="submit" form="sub-edit-{{ s.id }}">Save</button>
+      </td>
+    </tr>
+    {% empty %}
+    <tr>
+      <td colspan="5">You have no tag subscriptions yet.</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% if subscriptions|length < max_subs %}
+  <tfoot>
+    <tr>
+      <td></td>
+      <td>
+        <input type="text" form="sub-create-form" name="name" style="width: 100%;" maxlength="64" required
+               placeholder="name" title="Subscription name (shown on your profile)">
+      </td>
+      <td>
+        <input type="text" form="sub-create-form" name="tag_query" style="width: 100%;" maxlength="512" required
+               placeholder="tags e.g. hatsune_miku rating:s" title="Tag query (any valid search)">
+      </td>
+      <td>
+        <select name="is_visible_on_profile" form="sub-create-form">
+          <option value="1" selected>Visible</option>
+          <option value="0">Hidden</option>
+        </select>
+      </td>
+      <td>
+        <button type="submit" form="sub-create-form">Add</button>
+      </td>
+    </tr>
+  </tfoot>
+  {% endif %}
+</table>
+{% endblock %}

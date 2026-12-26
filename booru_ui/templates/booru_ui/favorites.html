@@ -1,0 +1,29 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}{% if is_own %}my favourites{% else %}{{ owner_name }}'s favourites{% endif %}{% endblock %}
+{% block content %}
+<div id="post-list">
+  <div class="sidebar">
+    {% include "booru_ui/_search.html" %}
+    {% include "booru_ui/_tags.html" %}
+    <br>
+    <div class="sidebar-footer">
+      <a href="{{ account_url }}">{{ account_label }}</a>
+    </div>
+  </div>
+  <div class="content">
+    <h3>{% if is_own %}My Favourites{% else %}{{ owner_name }}'s Favourites{% endif %} <span class="result-count">{{ total }} posts</span></h3>
+    {% if votes %}
+    <ul id="post-list-posts">
+      {% for v in votes %}
+      {% with p=v.post %}{% include "booru_ui/_post_item.html" %}{% endwith %}
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>{% if is_own %}You haven't added any favourites yet. Open a post and choose "Add to Favorites" from its Options.{% else %}{{ owner_name }} hasn't favourited any posts yet.{% endif %}</p>
+    {% endif %}
+
+    {% include "booru_ui/_paginator.html" %}
+  </div>
+</div>
+{% endblock %}

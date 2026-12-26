@@ -1,0 +1,104 @@
+{% extends "booru_ui/user/settings_base.html" %}
+{% load booru_extras %}
+{% block title %}edit account{% endblock %}
+{% block settings_content %}
+<h1>Edit Account</h1>
+{% if notice and notice != request.GET.notice %}<div class="status-notice">{{ notice }}</div>{% endif %}
+<div id="user-edit">
+  <form action="/user/settings/" method="post">
+    {% csrf_token %}
+    <table class="form">
+      <tfoot>
+        <tr>
+          <td colspan="2">
+            <button type="submit">Save</button>
+            <button type="submit" name="commit" value="Cancel">Cancel</button>
+          </td>
+        </tr>
+      </tfoot>
+      <tbody>
+        <tr>
+          <th width="15%">
+            <label class="block" for="user_blacklisted_tags">Tag Blacklist</label>
+            <p>Any post containing all blacklisted tags on a line will be hidden. Separate tags with spaces.</p>
+          </th>
+          <td width="85%">
+            <textarea name="user[blacklisted_tags]" id="user_blacklisted_tags" cols="80" rows="6">{{ profile.blacklisted_tags }}</textarea>
+          </td>
+        </tr>
+        <tr>
+          <th>
+            Email
+            <p>This field is optional. It is useful if you ever forget your password and want to reset it.</p>
+          </th>
+          <td>
+            {% if user.email %}{{ user.email }}{% else %}none{% endif %} (<a href="/user/email/">Change</a>)
+          </td>
+        </tr>
+        <tr>
+          <th>
+            <label class="block">Tag Subscriptions</label>
+          </th>
+          <td class="large-text user-sub-list">
+            {% if subs_display %}{% for item in subs_display %}<span class="sub-group"><strong><a href="/?tags=sub:{{ user.username|urlencode }}:{{ item.sub.name|urlencode }}">{{ item.sub.name }}</a></strong>: {% for tok in item.tokens %}<a href="/?tags={{ tok|urlencode }}">{{ tok|tags_display }}</a>{% if not forloop.last %} {% endif %}{% endfor %}</span>{% if not forloop.last %} &middot; {% endif %}{% endfor %}{% else %}None{% endif %} (<a href="/tag_subscription/">Edit</a>)
+          </td>
+        </tr>
+        <tr>
+          <th>
+            <label class="block" for="user_my_tags">Edit Tags</label>
+            <p>These tags will be accessible when you <a href="/upload/">upload</a> or edit a post.</p>
+          </th>
+          <td>
+            <textarea name="user[my_tags]" id="user_my_tags" cols="40" rows="5">{{ profile.my_tags }}</textarea>
+          </td>
+        </tr>
+        <tr>
+          <th>
+            <label class="block" for="user_always_resize_images">Resize Images</label>
+            <p>If enabled, large images will always be resized to fit the screen.</p>
+          </th>
+          <td>
+            <input type="checkbox" name="user[always_resize_images]" id="user_always_resize_images" {% if profile.always_resize_images %}checked{% endif %}>
+          </td>
+        </tr>
+        <tr>
+          <th>
+            <label class="block" for="user_receive_dmails">Receive Mails</label>
+            <p>Receive emails when someone sends you a message.</p>
+          </th>
+          <td>
+            <input type="checkbox" name="user[receive_dmails]" id="user_receive_dmails" {% if profile.receive_dmails %}checked{% endif %}>
+          </td>
+        </tr>
+        <tr>
+          <th>
+            <label class="block" for="user_show_samples">Show Image Samples</label>
+            <p>Show reduced large-resolution images.</p>
+          </th>
+          <td>
+            <input type="checkbox" name="user[show_samples]" id="user_show_samples" {% if profile.show_samples %}checked{% endif %}>
+          </td>
+        </tr>
+        <tr>
+          <th>
+            <label class="block" for="user_use_browser">Use post browser</label>
+            <p>Use the post browser when viewing posts and pools.</p>
+          </th>
+          <td>
+            <input type="checkbox" name="user[use_browser]" id="user_use_browser" {% if profile.use_browser %}checked{% endif %}>
+          </td>
+        </tr>
+        <tr>
+          <th>
+            <label class="block" for="user_show_advanced_editing">Advanced Editing</label>
+            <p>Show advanced editing controls.</p>
+          </th>
+          <td>
+            <input type="checkbox" name="user[show_advanced_editing]" id="user_show_advanced_editing" {% if profile.show_advanced_editing %}checked{% endif %}>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </form>
+</div>
+{% endblock %}

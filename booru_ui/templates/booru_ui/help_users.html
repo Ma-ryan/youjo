@@ -1,0 +1,61 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: accounts{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Accounts</h1>
+
+  <div class="section">
+    <p>New accounts <a href="/register/">register</a> at the Member level. Levels are granted by moderators (there is no invite system). Blocked accounts are banned — the reason and expiry date are shown on the user's profile.</p>
+
+    <h4>Levels</h4>
+    <dl>
+      <dt>Member (20)</dt>
+      <dd>The starting level. Uploads start out held (pending) until a janitor or higher releases them. Quotas: 16 posts per 24 hours, 2 comments per hour. Can vote, favorite, set an <a href="#avatar">avatar</a>, manage tag subscriptions, and pin favorite tags.</dd>
+
+      <dt>Privileged (30)</dt>
+      <dd>Uploads go live immediately, no quotas, and can create user <a href="#records">records</a>.</dd>
+
+      <dt>Contributor (33)</dt>
+      <dd>Can copy pools (recreate a pool with its posts and sequences). Note: any logged-in user may edit the tags of a non-deleted post — no level is required for that.</dd>
+
+      <dt>Janitor (35)</dt>
+      <dd>Can release held posts (unhold), delete flagged posts, and undelete posts.</dd>
+
+      <dt>Mod (40)</dt>
+      <dd>Everything janitors can do, plus banning users, deleting any post or comment, approving <a href="/help/alias">tag aliases</a> and <a href="/help/implication">implications</a>, managing other users' avatars, deleting user records, sticking/locking forum topics, and locking wiki pages.</dd>
+
+      <dt>Admin (50)</dt>
+      <dd>Everything, including managing mods.</dd>
+    </dl>
+
+    <h4>User list</h4>
+    <p>The <a href="/user/">/user</a> page lists all users and is open to everyone. Search by name, filter by level, and sort by Name, Posts, Notes, or join Date. Each row shows the user's post count (linking to their <code>user:</code> search), deleted-post count, note count (linking to their <a href="/note/history/">note history</a>), level, and join date. For users with more than 100 posts, the Pos and Neg columns show the percentage of their posts with a score above +1 or below &minus;1.</p>
+  </div>
+
+  <div class="section" id="avatar">
+    <h4>Avatars</h4>
+    <p>Any logged-in member can pick an avatar from any post: open the post and use the <strong>Set avatar</strong> link in the options panel, then drag a box over the part of the image to use. Your avatar appears on your profile, next to your comments, and next to your forum posts. Only you (or a mod) can change or remove it.</p>
+  </div>
+
+  <div class="section" id="records">
+    <h4>User records</h4>
+    <p>Privileged accounts and above can leave a positive or negative <strong>record</strong> on another user, with an optional comment. Your profile shows the net count (positives minus negatives). Records are public, and the reporter or a mod can delete one.</p>
+  </div>
+
+  <div class="section">
+    <h4>Dmail</h4>
+    <p>Users can send each other direct messages (<a href="/help/dmail">dmail</a>): see your inbox from the My Account menu, your account page, or the <strong>Send message</strong> link on any profile. A <strong>New Mail</strong> badge appears in the top menu while you have unread messages. Blocked accounts may only message moderators.</p>
+  </div>
+
+  <div class="section">
+    <h4>Tag subscriptions &amp; favorite tags</h4>
+    <p>Members can save up to 5 named tag subscriptions (shown on their profile and searchable as <code>sub:yourname:name</code>) and pin up to 25 favorite tags to their profile. Both are managed from your profile page.</p>
+  </div>
+
+  <div class="section">
+    <h4>Settings</h4>
+    <p><a href="/user/settings/">Account settings</a> let you set a blacklisted tag list and toggle preferences such as showing samples.</p>
+  </div>
+</div>
+{% endblock %}

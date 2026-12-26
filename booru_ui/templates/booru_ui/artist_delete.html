@@ -1,0 +1,22 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}delete {{ artist.name }}{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_artist_footer.html" %}{% endblock %}
+{% block content %}
+<div id="artist-destroy">
+  <div class="sidebar">
+    {% include "booru_ui/_search.html" %}
+    {% include "booru_ui/_tags.html" %}
+  </div>
+  <div class="content">
+    <h4>Delete artist</h4>
+    <p>Are you sure you want to delete <strong>{{ artist.name }}</strong>? Its wiki notes page is kept; its aliases and group members are unlinked.</p>
+
+    <form method="post" action="/artist/{{ artist.id }}/delete/">
+      {% csrf_token %}
+      <input type="hidden" name="commit" value="Yes">
+      <button type="submit">Yes</button>
+      <a href="/artist/">No</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

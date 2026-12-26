@@ -1,0 +1,13 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}restart job #{{ task.id }}{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<div id="job-task-restart">
+  <h4>Restart Job #{{ task.id }}</h4>
+  <form action="/job_task/{{ task.id }}/restart/" method="post">
+    {% csrf_token %}
+    <button type="submit">Yes</button>
+    <button type="button" onclick="history.back()">No</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: favorites{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Favorites</h1>
+
+  <div class="section">
+    <p>Favoriteing a post is the same as giving it a 3-star vote: on the post's page, click <strong>Add to Favorites</strong> (or <strong>Remove from Favorites</strong>). You need an <a href="/help/users">account</a> and JavaScript enabled.</p>
+    <p>A post's score is the number of users who have favorited it. Your favorites are the posts you've given 3 stars to — see the <a href="/favorites/">My Favorites</a> page or the Favourites strip on your <a href="/account/">profile</a>.</p>
+    <p>Other users' favorites are searchable too: <code>fav:bob</code> returns every post Bob has favorited, and <a href="/help/cheatsheet">order:fav</a> sorts a <code>fav:</code> search by when the favorite was added.</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+<form action="/pool/add_post/{{ post.id }}/" method="post">
+  {% csrf_token %}
+  <select name="pool_id">
+    <option value="">Select a pool...</option>
+    {% for pool in pools %}
+    <option value="{{ pool.id }}">{{ pool.pretty_name }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Add</button>
+  <button type="button" onclick="var b=document.getElementById('pool-select-inline');if(b)b.remove();">Cancel</button>
+</form>

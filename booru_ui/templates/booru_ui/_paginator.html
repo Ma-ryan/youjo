@@ -1,0 +1,12 @@
+{# yande.re will_paginate markup: .pagination wrapper, previous_page/next_page arrows, em.current, gap spans. Needs: can_prev, can_next, prev_url, next_url, page_links (None = gap; url None = current). will_paginate renders nothing on a single page (page_links empty). #}
+<div id="paginator">
+  {% if page_links %}
+  <div role="navigation" aria-label="Pagination" class="pagination">
+    {% if can_prev %}<a class="previous_page" aria-label="Previous page" rel="prev" href="{{ prev_url }}">&#8592; Previous</a>{% else %}<span class="previous_page disabled" aria-label="Previous page">&#8592; Previous</span>{% endif %}
+    {% for item in page_links %}
+    {% if item is None %}<span class="gap" aria-hidden="true">&hellip;</span>{% elif item.url is None %}<em class="current" aria-label="Page {{ item.num }}" aria-current="page">{{ item.num }}</em>{% else %}<a aria-label="Page {{ item.num }}"{% if item.rel %} rel="{{ item.rel }}"{% endif %} href="{{ item.url }}">{{ item.num }}</a>{% endif %}
+    {% endfor %}
+    {% if can_next %}<a class="next_page" aria-label="Next page" rel="next" href="{{ next_url }}">Next &#8594;</a>{% else %}<span class="next_page disabled" aria-label="Next page">Next &#8594;</span>{% endif %}
+  </div>
+  {% endif %}
+</div>

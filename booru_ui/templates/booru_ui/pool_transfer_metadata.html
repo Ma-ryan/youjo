@@ -1,0 +1,85 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}transfer metadata{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<div id="pool-transfer-metadata" class="page">
+
+  {% if not from_pool %}
+  <h4>Transfer metadata to <a href="/pool/{{ to_pool.id }}/">{{ to_pool.pretty_name }}</a></h4>
+  <form action="/pool/transfer_metadata/" method="get" id="edit-form">
+    <input type="hidden" name="to" value="{{ to_pool.id }}">
+    <label for="from">Transfer from pool number:</label>
+    <input type="text" id="from" name="from" size="5" tabindex="1">
+    <button type="submit" tabindex="2">Transfer</button>
+    <button type="button" onclick="history.back()" tabindex="2">Cancel</button>
+    <script type="text/javascript">document.getElementById("from").focus();</script>
+  </form>
+
+  {% else %}
+  <h4>Transferring post data from posts in pool
+    <a href="/pool/{{ from_pool.id }}/">{{ from_pool.pretty_name }}</a> to posts in pool
+    <a href="/pool/{{ to_pool.id }}/">{{ to_pool.pretty_name }}</a></h4>
+
+  <div>Tags and ratings will be transferred, and the old posts will be
+    parented to the new posts.</div>
+
+  {% if truncated %}
+  <div>These pools don't have the same number of posts.<br>
+    <b>Please check that tags are being transferred to the correct posts.</b></div>
+  {% endif %}
+
+  <div><a href="/pool/transfer_metadata/?from={{ to_pool.id }}&to={{ from_pool.id }}">Reverse</a> the transfer</div>
+
+  <form action="/post/update_batch/" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="url" value="/pool/{{ to_pool.id }}/">
+    <table class="form">
+      <thead>
+        <tr>
+          <th>From</th>
+          <th>To</th>
+          <th>Tags</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pair in pairs %}
+        <tr>
+          <td>
+            <a href="/post/{{ pair.from.id }}/" title="{{ pair.from.cached_tags }}">
+              <img src="{{ pair.from.preview_url }}"
+                   width="{{ pair.from.preview_width|default:150 }}"
+                   height="{{ pair.from.preview_height|default:150 }}"
+                   alt="post {{ pair.from.id }}" loading="lazy" decoding="async">
+            </a>
+          </td>
+          <td>
+            <a href="/post/{{ pair.to.id }}/" title="{{ pair.to.cached_tags }}">
+              <img src="{{ pair.to.preview_url }}"
+                   width="{{ pair.to.preview_width|default:150 }}"
+                   height="{{ pair.to.preview_height|default:150 }}"
+                   alt="post {{ pair.to.id }}" loading="lazy" decoding="async">
+            </a>
+          </td>
+          <td>
+            <input type="hidden" name="post[{{ pair.to.id }}][old_tags]" value="{{ pair.to.cached_tags }}">
+            <input type="text" name="post[{{ pair.to.id }}][tags]" value="{{ pair.tags }}" size="45" class="fp">
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3">These pools have no posts to pair.</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3">
+            <button type="submit" tabindex="2">Transfer</button>
+            <button type="button" onclick="history.back()" tabindex="2">Cancel</button>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

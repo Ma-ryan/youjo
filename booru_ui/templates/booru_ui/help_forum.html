@@ -1,0 +1,19 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: forum{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Forum</h1>
+
+  <div class="section">
+    <p>The <a href="/forum/">forum</a> is a flat topic/reply board: topics are posts with no parent, and replies point at a topic. All forum posts are formatted using <a href="/help/dtext">DText</a>.</p>
+    <ul>
+      <li><strong>New topic</strong> — create a topic from the forum index; reply to any topic with the Reply form (the Quote link inserts the post you're replying to).</li>
+      <li><strong>Unread tracking</strong> — topics you haven't read are highlighted and counted in the Forums tab badge; <strong>Mark all read</strong> clears it.</li>
+      <li><strong>Search</strong> — forum search matches title and body, with a <code>user:name</code> author filter.</li>
+      <li><strong>Moderation</strong> — mods can stick or lock topics; the topic creator or a mod can delete posts.</li>
+    </ul>
+    <p>Forum posts don't count toward post quotas and don't appear in the post listing; they're tracked separately on your profile (User Forum Posts).</p>
+  </div>
+</div>
+{% endblock %}

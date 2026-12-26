@@ -1,0 +1,29 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}comment{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_comment_footer.html" %}{% endblock %}
+{% block content %}
+<div id="comment-show">
+  <div class="sidebar">
+    {% include "booru_ui/_search.html" %}
+    {% include "booru_ui/_tags.html" %}
+  </div>
+  <div class="content">
+    <div class="response-list">
+      {% include "booru_ui/_comment.html" with c=comment %}
+    </div>
+    <div style="clear: both; margin-top: 1em;">
+      <div id="reply-{{ comment.post_id }}">
+        <form method="post" action="/comment/create/">
+          {% csrf_token %}
+          <input type="hidden" name="comment[post_id]" value="{{ comment.post_id }}">
+          <textarea name="comment[body]" id="reply-text-{{ comment.post_id }}" rows="7" style="width: 98%; max-width: 48em; margin-bottom: 4px;"></textarea>
+          <input type="submit" name="commit" value="Post">
+          <input type="submit" name="commit" value="Post without bumping">
+        </form>
+      </div>
+      <p style="margin-top: 1em;"><a href="/post/{{ comment.post_id }}/">Return to post</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

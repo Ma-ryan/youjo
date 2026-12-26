@@ -1,0 +1,10 @@
+{# Moebooru tag#popular_* footer nav: full tag footer + popular period links anchored at subnav_date. #}
+<li><a href="/tag/">List</a></li>
+<li><a href="/tag/popular_by_day/?year={{ subnav_date.year }}&amp;month={{ subnav_date.month }}&amp;day={{ subnav_date.day }}">Popular (by day)</a></li>
+<li><a href="/tag/popular_by_week/?year={{ subnav_date.year }}&amp;month={{ subnav_date.month }}&amp;day={{ subnav_date.day }}">Popular (by week)</a></li>
+<li><a href="/tag/popular_by_month/?year={{ subnav_date.year }}&amp;month={{ subnav_date.month }}">Popular (by month)</a></li>
+<li><a href="/tag/alias/">Aliases</a></li>
+<li><a href="/tag/implication/">Implications</a></li>
+{% if is_mod %}<li><a href="/tag/mass_edit/">Mass Edit</a></li>{% endif %}
+<li><a href="/tag/edit/">Edit</a></li>
+<li><a href="/help/tags">Help</a></li>

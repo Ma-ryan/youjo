@@ -1,0 +1,45 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}add post to pool{% endblock %}
+{% block subnavbar %}
+<li><a href="/pool/">List</a></li>
+<li><a href="/post/{{ post.id }}/">Post #{{ post.id }}</a></li>
+{% endblock %}
+{% block content %}
+<div id="pool-add-post" class="page">
+  <h3>Add Post to Pool</h3>
+  {% if error %}<div class="status-notice">{{ error }}</div>{% endif %}
+
+  <a href="/post/{{ post.id }}/"><img src="{{ post.preview_url }}" alt="{{ post.cached_tags|truncatechars:80 }}"></a>
+  <p>Select the pool to add post #{{ post.id }} to.</p>
+
+  <form action="/pool/add_post/{{ post.id }}/" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="post_id" value="{{ post.id }}">
+    <table class="form">
+      <tbody>
+        <tr>
+          <th style="width: 15%;"><label for="pool_id">Pool</label></th>
+          <td style="width: 85%;">
+            <select name="pool_id" id="pool_id">
+              {% for p in pools %}
+              <option value="{{ p.id }}">{{ p.pretty_name }}</option>
+              {% endfor %}
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <th><label for="pool_sequence">Order</label></th>
+          <td><input type="text" name="pool[sequence]" id="pool_sequence" size="5"></td>
+        </tr>
+        <tr>
+          <td colspan="2">
+            <button type="submit">Add</button>
+            <a href="/post/{{ post.id }}/">Cancel</a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </form>
+</div>
+{% endblock %}

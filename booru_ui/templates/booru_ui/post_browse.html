@@ -1,0 +1,362 @@
+{% load booru_extras %}<!DOCTYPE html>
+<html lang="en" class="post-browse action-post-browse">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="{{ app_name }}">
+  <title>{{ app_name }} — Browse</title>
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+  <style>
+    /* Moebooru post#browse page (application.less parity + modern dark polish). */
+    * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(0,0,0,0); }
+    html, body {
+      height: 100%; margin: 0; padding: 0;
+      background: #000; color: #fff;
+      font-family: verdana, sans-serif; font-size: 80%;
+      overflow: hidden;
+    }
+    #sizing-body { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    .disable-selection { -webkit-user-select: none; -moz-user-select: none; user-select: none; }
+
+    a:link, a:visited { color: #ee8887; text-decoration: none; }
+    a:hover { color: #ffaaae; text-decoration: none; }
+
+    #post-content { position: relative; width: 100%; height: 100%; }
+    .image-container { width: 100%; height: 100%; position: absolute; top: 0; left: 0; overflow: hidden; }
+    #post-content .image-box { position: absolute; top: 0; left: 0; }
+    #post-content .image-box img.main-image { display: block; }
+
+    .blacklisted-message { color: #fff; }
+    .blacklisted-message a { color: #ee8887; text-decoration: none; }
+
+    .post-browser { width: 100%; background-color: #222; position: absolute; bottom: 0; left: 0; overflow: visible; z-index: 11; border-top: 1px solid #333; }
+    .browser-bottom-bar { text-align: center; padding: 4px 0; }
+    .post-browser-tags-form {
+      margin-bottom: 4px; padding: 2px 6px;
+      background: #111; color: #fff; border: 1px solid #555;
+      font-family: verdana, sans-serif; font-size: 1em;
+    }
+    .post-browser-tags-form:focus { background: #ffc; color: #000; outline: none; }
+    .post-browser-posts-container { overflow: hidden; position: relative; }
+    .post-browser-scroller {
+      height: 100%; position: relative; overflow-x: auto; overflow-y: hidden;
+      scrollbar-color: #555 #181818; scrollbar-width: thin;
+    }
+    .post-browser-scroller::-webkit-scrollbar { height: 8px; background: #181818; }
+    .post-browser-scroller::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
+    .post-browser-scroller::-webkit-scrollbar-thumb:hover { background: #777; }
+    .post-browser-posts { list-style-type: none; white-space: nowrap; height: 100%; margin: 0; padding: 0; display: inline-block; }
+    .post-browser-posts li { list-style-type: none; position: relative; margin: 5px; display: inline-block; vertical-align: bottom; }
+    .post-browser-posts li img { display: block; max-height: 150px; cursor: pointer; }
+    .post-browser-posts li.current-post-thumb img { outline: 3px solid #ee8887; }
+    .post-browser-no-results { color: #fff; }
+
+    .browser-thumb-hover-overlay {
+      position: absolute; z-index: 2; overflow: hidden; outline: none;
+    }
+    .browser-thumb-hover-overlay > img {
+      display: block; vertical-align: top; border: 2px solid #000;
+    }
+
+    .post-info {
+      position: absolute; top: 0; left: 0;
+      width: 40%; min-width: 280px; max-width: 520px;
+      height: auto; max-height: calc(100% - 190px); overflow-y: auto;
+      background-color: rgba(0, 0, 68, 0.92); color: #fff;
+      border-right: 1px solid #335; border-bottom: 1px solid #335;
+      z-index: 10; line-height: 1.45;
+      scrollbar-color: #447 #003; scrollbar-width: thin;
+    }
+    .post-info ul { list-style-type: none; margin: 0; padding: 0; }
+    .post-info .post-frames.no-frames { display: none; }
+    .post-info .post-frame-list { display: inline-block; }
+    .post-info .post-frame-link { display: inline-block; border: 1px solid #fff; margin: 0 2px; padding: 0 2px; color: #fff; text-decoration: none; }
+    .post-info .post-frame-link.current-post-frame { background: rgb(60, 60, 220); color: #fff; }
+
+    .post-info button.toggle-zoom {
+      background: #111; color: #eee; border: 1px solid #668;
+      cursor: pointer; width: 24px; height: 24px;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 0; margin: 2px 2px 0 0; border-radius: 2px;
+    }
+    .post-info button.toggle-zoom:hover { background: #224; border-color: #aaf; color: #fff; }
+    .post-info button.toggle-zoom[hidden] { display: none; }
+
+    /* Moebooru standard-vote-widget in post/browse */
+    .vote-widget { display: inline-block; margin-left: 4px; }
+    .vote-widget[hidden] { display: none; }
+    .vote-widget .star {
+      cursor: pointer; background: none; border: none; padding: 0 1px;
+      font: inherit; font-size: 1.15em; color: #888; vertical-align: baseline;
+    }
+    .vote-widget .star:focus { outline: none; }
+    .vote-widget .star[data-star="0"] { color: #ccc; margin-right: 2px; }
+    .vote-widget .star[data-star="1"] { color: #0a0; }
+    .vote-widget .star[data-star="2"] { color: #0f0; }
+    .vote-widget .star[data-star="3"] { color: #ff0; }
+    .vote-widget .star.active, .vote-widget .star.star-on { opacity: 1; }
+    .vote-widget .star.star-off { opacity: 0.45; }
+    .vote-desc { color: #aaa; margin-left: 6px; font-size: 0.9em; }
+
+    .post-actions-bar { margin-top: 4px; }
+    .post-actions-bar a, .post-actions-bar button.action-link {
+      background: none; border: none; padding: 0; margin-right: 0.7em;
+      font: inherit; color: #ee8887; cursor: pointer;
+    }
+    .post-actions-bar a:hover, .post-actions-bar button.action-link:hover { color: #ffaaae; }
+    .post-actions-bar [hidden] { display: none; }
+
+    /* Inline edit form (.post-edit) */
+    .post-edit {
+      margin-top: 0.6em; padding: 0.5em;
+      background: #002; border: 1px solid #336;
+    }
+    .post-edit label { font-weight: bold; display: inline-block; margin-right: 0.4em; }
+    .post-edit textarea, .post-edit input[type="text"] {
+      width: 100%; background: #fff; color: #000;
+      border: 1px solid #555; padding: 2px 4px;
+      font-family: verdana, sans-serif; font-size: 1em; margin: 2px 0 6px 0;
+    }
+    .post-edit textarea:focus, .post-edit input[type="text"]:focus { background: #ffc; }
+    .post-edit .edit-row { margin-bottom: 5px; }
+    .post-edit button, .post-edit input[type="submit"] {
+      background: #444; color: #fff; border: 1px solid #666;
+      padding: 2px 10px; font: inherit; cursor: pointer; border-radius: 2px;
+      margin-right: 4px;
+    }
+    .post-edit button:hover, .post-edit input[type="submit"]:hover { background: #555; color: #ffaaae; }
+
+    .post-source a { word-break: break-all; }
+    .post-tags-box { margin-top: 0.5em; padding: 0.35em 0.5em; background-color: #002; }
+    .post-tags a { text-decoration: none; margin-right: 0.35em; }
+    /* Canonical Moebooru tag type palette */
+    .color-tag-types .tag-type-artist > a, .color-tag-types .tag-type-artist a { color: #cccc00; }
+    .color-tag-types .tag-type-circle > a, .color-tag-types .tag-type-circle a { color: #00bbbb; }
+    .color-tag-types .tag-type-copyright > a, .color-tag-types .tag-type-copyright a { color: #dd00dd; }
+    .color-tag-types .tag-type-character > a, .color-tag-types .tag-type-character a { color: #00aa00; }
+    .color-tag-types .tag-type-faults > a, .color-tag-types .tag-type-faults a { color: #ff2020; }
+    .color-tag-types .tag-type-general > a, .color-tag-types .tag-type-general a { color: #ee8887; }
+    .color-tag-types a:hover { color: #33cfff; }
+
+    /* Zoomed Image Navigator minimap (Moebooru .image-navigator) */
+    .image-navigator {
+      position: absolute; top: 8px; right: 8px; z-index: 12;
+      border: 2px solid #666; background: #000;
+      cursor: crosshair; display: none; overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.8);
+    }
+    .image-navigator img { display: block; pointer-events: none; }
+    .image-navigator-box {
+      position: absolute; border: 2px solid #ff4444;
+      background: rgba(255, 68, 68, 0.12);
+      pointer-events: none;
+    }
+
+    /* Interactive Frame Editor overlay & table (Moebooru FrameEditor) */
+    .frame-editor-overlay {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 6; cursor: crosshair; display: none;
+    }
+    .frame-editor-rect {
+      position: absolute; border: 2px solid #ffcc00;
+      background: rgba(255, 204, 0, 0.14);
+      box-sizing: border-box; cursor: pointer;
+    }
+    .frame-editor-rect.active {
+      border-color: #00e5ff;
+      background: rgba(0, 229, 255, 0.2);
+      z-index: 2;
+    }
+    .frame-editor-rect-label {
+      position: absolute; top: 2px; left: 3px;
+      background: rgba(0, 0, 0, 0.75); color: #fff;
+      font-size: 11px; padding: 0 3px; pointer-events: none;
+    }
+    .frame-editor {
+      margin-top: 6px; padding-top: 6px; border-top: 1px solid #336;
+    }
+    .frame-editor table.frame-list {
+      width: 100%; border-collapse: collapse; margin-bottom: 4px;
+    }
+    .frame-editor table.frame-list th, .frame-editor table.frame-list td {
+      padding: 2px 2px; text-align: left; font-size: 0.9em;
+    }
+    .frame-editor table.frame-list input[type="number"] {
+      width: 4.5em; background: #fff; color: #000; border: 1px solid #555;
+      padding: 1px 2px; font-size: 0.95em;
+    }
+    .frame-editor .frame-row.active-row { background: rgba(60, 60, 220, 0.35); }
+    .frame-editor .frame-btn {
+      background: #333; color: #fff; border: 1px solid #666;
+      padding: 0 4px; cursor: pointer; font-size: 0.9em; margin-right: 2px;
+    }
+    .frame-editor .frame-btn:hover { background: #555; }
+
+    #browse-help {
+      position: absolute; top: 8px; right: 8px; z-index: 25;
+      background: rgba(0, 0, 68, 0.95); border: 1px solid #448;
+      color: #fff; padding: 0.75em 1em; font-family: monospace;
+      white-space: pre; display: none;
+    }
+  </style>
+</head>
+<body>
+<div id="sizing-body">
+
+<div id="post-browser" class="post-browser" style="display: none;">
+  <a style="display: none;" class="browser-thumb-hover-overlay" href="#" tabindex="-1">
+    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="">
+  </a>
+  <div class="post-browser-posts-container">
+    <div class="post-browser-scroller">
+      <ul class="post-browser-posts"></ul>
+    </div>
+    <div class="post-browser-no-results" style="position: absolute; bottom: 0; width: 100%; display: none; text-align: center; font-size: 200%;">No search results.</div>
+  </div>
+  <div class="browser-bottom-bar">
+    <form action="#" class="tags-form" method="get" style="display: inline;">
+      <input class="post-browser-tags-form" name="tags" size="30" type="search" autocapitalize="off" autocorrect="off" placeholder="Search tags...">
+      <input style="display: none;" type="submit">
+    </form>
+  </div>
+</div>
+
+<div id="post-content" style="width: 100%;">
+  <div style="width: 100%; height: 100%; position: absolute; top: 0; left: 0; overflow: hidden;" class="image-container">
+    <div class="blacklisted-message disable-selection" style="display: none; text-align: center; margin-top: 5em;">
+      <div style="font-size: 250%;">Image Hidden</div>
+      <div style="margin-top: 1em; font-size: 150%;">This post is not displayed due to your account settings.</div>
+      <div style="margin-top: 1em; font-size: 150%;">
+        <a href="#" class="show-blacklisted" style="border: 1px solid #FFF; padding: 0.25em;">Double-click here to display the image</a>
+      </div>
+    </div>
+    <div class="image-box"><div class="frame-editor-overlay" id="frame-editor-overlay"></div></div>
+  </div>
+
+  <div class="image-navigator" id="image-navigator">
+    <img class="image-navigator-img" alt="">
+    <div class="image-navigator-box"></div>
+  </div>
+
+  <div class="post-info" style="display: none;">
+    <ul class="post-info-right-edge" style="float: right; text-align: right;">
+      <li>
+        <button type="button" class="toggle-zoom zoom-icon-in" title="View the larger version (V)" aria-label="Zoom in">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="4.5"/><line x1="10.5" y1="10.5" x2="14.5" y2="14.5"/><line x1="7" y1="4.8" x2="7" y2="9.2"/><line x1="4.8" y1="7" x2="9.2" y2="7"/></svg>
+        </button>
+        <button type="button" class="toggle-zoom zoom-icon-out" title="Fit to the window (V)" aria-label="Zoom out" hidden>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="4.5"/><line x1="10.5" y1="10.5" x2="14.5" y2="14.5"/><line x1="4.8" y1="7" x2="9.2" y2="7"/></svg>
+        </button>
+      </li>
+    </ul>
+
+    <div style="padding: 0.5em;">
+      <div>
+        Post <a href="#" class="post-id-link"><span class="post-id"></span></a>
+        <span style="background-color: #000; margin-left: 0.25em; padding: 0 0.5em;" class="post-dimensions"></span>
+        <span style="background-color: #000; margin-left: 0.25em; padding: 0 0.5em;" class="post-rating"></span>
+        <span style="background-color: #000; margin-left: 0.25em; padding: 0 0.5em; display: none;" class="post-hidden">Hidden</span>
+      </div>
+      <div class="pool-info"></div>
+      <div>Posted <span class="posted-at"></span> by <a href="#" class="posted-by"></a></div>
+      <div id="vote-container" class="vote-container">Score: <span class="post-score"></span>
+        <span class="vote-widget" data-post-id="" data-score="0">
+          <button type="button" class="star vote-btn js-vote" data-star="0" title="Remove vote (`)">&#8630;</button><button type="button" class="star vote-btn js-vote" data-star="1" title="Good (1)">&#9734;</button><button type="button" class="star vote-btn js-vote" data-star="2" title="Great (2)">&#9734;</button><button type="button" class="star vote-btn js-vote" data-star="3" title="Favorite (3)">&#9734;</button>
+        </span>
+        <span class="vote-desc"></span>
+      </div>
+      <div class="post-frames no-frames">Frames: <div class="post-frame-list"></div></div>
+
+      <div class="post-source" style="display: none;">Source: <a href="#" rel="nofollow noopener noreferrer" target="_blank"></a><span></span></div>
+
+      <div class="status-deleted" style="display: none;">
+        This post was deleted.
+        <span class="by-container" style="display: none;">By: <a href="#" class="by"></a></span>
+        Reason: <span class="reason"></span>.
+      </div>
+      <div class="status-pending" style="display: none;">
+        This post is pending moderator approval.
+        <span class="pending-reason-box" style="display: none;">Reason: <span class="pending-reason"></span></span>
+      </div>
+      <div class="flagged-info" style="display: none;">
+        <span class="flagged-by-box" style="display: none;">Flagged by <a href="#" class="by"></a>.</span>
+        Reason: <span class="reason"></span>.
+      </div>
+      <div class="status-held" style="display: none;">
+        This post is held from the index by the poster.
+        <button type="button" class="action-link activate-button" hidden>Activate</button>
+      </div>
+
+      <div class="download-links" style="display: none;">Download:
+        <a href="#" class="download-image"><span class="download-image-desc"></span></a>
+        <a href="#" class="download-jpeg"><span class="download-jpeg-desc"></span></a>
+        <a href="#" class="download-png"><span class="download-png-desc"></span></a>
+      </div>
+      <div class="parent-post" style="display: none;">
+        This post has a <a href="#" class="parent-link">parent post</a>.
+        <button type="button" class="action-link reparent-button" hidden>(make parent)</button>
+      </div>
+      <div class="child-posts" style="display: none;">This post has <a href="#">child posts</a>.</div>
+
+      <div class="post-actions-bar">
+        <a href="#" class="show-tag-edit" hidden>Edit</a>
+        <button type="button" class="action-link approve-button" hidden>Approve</button>
+        <button type="button" class="action-link flag-button" hidden>Flag</button>
+        <button type="button" class="action-link delete-button" hidden>Delete</button>
+        <button type="button" class="action-link undelete-button" hidden>Undelete</button>
+      </div>
+
+      <form class="post-edit" style="display: none;">
+        <div class="edit-row">
+          <label for="browse-edit-tags">Tags</label>
+          <textarea id="browse-edit-tags" name="tags" rows="3"></textarea>
+        </div>
+        <div class="edit-row">
+          <label>Rating:</label>
+          <label><input type="radio" name="rating" value="e"> Explicit</label>
+          <label><input type="radio" name="rating" value="q"> Questionable</label>
+          <label><input type="radio" name="rating" value="s"> Safe</label>
+        </div>
+        <div class="edit-row">
+          <label><input type="checkbox" name="is_shown_in_index" id="browse-edit-shown"> Shown in index</label>
+          <span class="browse-lock-controls" hidden>
+            <label><input type="checkbox" name="is_note_locked" id="browse-edit-note-locked"> Note locked</label>
+            <label><input type="checkbox" name="is_rating_locked" id="browse-edit-rating-locked"> Rating locked</label>
+          </span>
+        </div>
+        <div class="edit-row">
+          <label for="browse-edit-parent">Parent</label>
+          <input type="text" id="browse-edit-parent" name="parent_id" style="width: 8em;">
+        </div>
+        <div class="edit-row">
+          <label for="browse-edit-source">Source</label>
+          <input type="text" id="browse-edit-source" name="source">
+        </div>
+        <div class="frame-editor" style="display: none;">
+          <table class="frame-list">
+            <thead><tr><th>#</th><th>Left</th><th>Top</th><th>W</th><th>H</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <button type="button" class="frame-editor-add">+ Add frame</button>
+          <span style="color:#aaa; font-size:0.85em;">(or drag on image)</span>
+        </div>
+        <div style="margin-top: 6px;">
+          <button type="submit">Save</button>
+          <button type="button" class="cancel-tag-edit">Cancel</button>
+          <button type="button" class="edit-frames-button" hidden>Frames</button>
+        </div>
+      </form>
+
+      <div class="post-tags-box"><span class="post-tags color-tag-types"></span></div>
+    </div>
+  </div>
+
+  <div id="browse-help"></div>
+</div>
+
+</div>
+<script>window.BROWSE_VIEWER = {{ viewer_json|safe }};</script>
+<script src="{% staticv 'booru_ui/js/browse.js' %}"></script>
+</body>
+</html>

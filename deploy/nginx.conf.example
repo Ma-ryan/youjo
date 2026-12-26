@@ -1,0 +1,151 @@
+# youjo — nginx reverse proxy + X-Accel-Redirect media offload
+#
+# Django (granian on :8000) never streams image bytes in this setup:
+#   * /data/... requests are proxied to Django, which resolves the file and
+#     replies with an X-Accel-Redirect header and an empty body,
+#   * nginx then serves the file internally from MEDIA_ROOT.
+#
+# Run Django with:
+#   X_ACCEL_PREFIX=/internal-media/ TRUSTED_PROXY_CIDRS=127.0.0.1/8 ./run.sh
+#
+# TRUSTED_PROXY_CIDRS matters: with it set, the app honours
+# X-Forwarded-For (IP bans, wiki/batch history, can-not-ban-self all key
+# off the real client address — without it every client looks like the
+# proxy) and trusts X-Forwarded-Proto for HSTS/secure cookies.
+#
+# NOTE — do not re-add a proxy_cache for the JSON endpoints: the
+# responses are viewer-dependent (flag detail on deleted posts carries
+# the flagger's identity for mods, payloads know the session), and the
+# default cache key ignores cookies, so one viewer's response could be
+# served to another. The 5 s scraper microcache the file used to carry
+# was removed for that reason.
+
+# NOTE — API key log hygiene: Moebooru clients may pass ?api_key=... or
+# ?password_hash=... in query strings. Use a custom log_format logging $uri
+# instead of $request_uri (or scrub api_key/password_hash via map) so secrets
+# never land in nginx access logs, e.g.:
+#   log_format youjo_safe '$remote_addr - $remote_user [$time_local] '
+#                         '"$request_method $uri $server_protocol" '
+#                         '$status $body_bytes_sent "$http_referer" "$http_user_agent"';
+#   access_log /var/log/nginx/youjo.access.log youjo_safe;
+
+upstream youjo {
+    server 127.0.0.1:8000;
+    keepalive 32;
+}
+
+# --- TLS (put real certificates in place; e.g. Let's Encrypt) ----------
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name youjo.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/youjo.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/youjo.example.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    # HSTS is emitted by the app itself (SECURE_PROXY_SSL_HEADER +
+    # SECURE_HSTS_SECONDS when DEBUG=0); this is the belt-and-braces copy.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    client_max_body_size 270m;        # just over the app's 256 MiB ingest
+                                      # cap (a lower value 413s large but
+                                      # legal uploads; similarity uploads
+                                      # are capped at 50 MiB in the app)
+
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/json application/javascript application/xml application/atom+xml image/svg+xml;
+
+    location / {
+        proxy_pass http://youjo;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 120s;
+    }
+
+    # --- media: serve content-addressed files directly from nginx ----------
+    # Avoids routing 40+ thumbnail requests per page through Django.
+    # (If IP-banning static media is required, swap this block back to
+    # `proxy_pass http://youjo;` + `X_ACCEL_PREFIX=/internal-media/`.)
+    location /data/ {
+        alias /srv/youjo/media/;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    # Internal only — never reachable from the outside.
+    #
+    # Video seeking (byte ranges) works out of the box here: this is a
+    # static-file location, and nginx's range filter answers the client's
+    # original Range header with 206 Partial Content (Accept-Ranges:
+    # bytes) even when the request arrived via the X-Accel-Redirect above
+    # — the internal serve reuses the same request, so r->headers_in.range
+    # survives. max_ranges defaults to 0 (unlimited), which is what
+    # seeking wants; do not "harden" it with a small value or video
+    # scrubbing will start failing.
+    location /internal-media/ {
+        internal;
+        alias /srv/youjo/media/;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        # images are content-addressed (md5 path) → safe to cache forever
+    }
+
+    # --- static files (run: python manage.py collectstatic) ----------------
+    location /static/ {
+        alias /srv/youjo/staticfiles/;
+        gzip_static on;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    include /etc/letsencrypt/options-ssl-nginx.conf;  # optional hardening
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;    # optional
+}
+
+# --- plain HTTP: redirects to TLS ----------------------------------------
+server {
+    listen 80;
+    server_name youjo.example.com;
+    return 301 https://$host$request_uri;
+}
+
+# Development convenience: while testing without certificates, comment the
+# two servers above out and run this one instead (no TLS, no HSTS):
+#
+# server {
+#     listen 80;
+#     server_name localhost;
+#     client_max_body_size 270m;
+#
+#     location / {
+#         proxy_pass http://youjo;
+#         proxy_set_header Host $host;
+#         proxy_set_header X-Real-IP $remote_addr;
+#         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+#         proxy_read_timeout 120s;
+#     }
+#
+#     location /data/ {
+#         proxy_pass http://youjo;
+#         proxy_set_header Host $host;
+#         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+#     }
+#
+#     location /internal-media/ {
+#         internal;
+#         alias /srv/youjo/media/;
+#         add_header Cache-Control "public, max-age=31536000, immutable";
+#     }
+#
+#     location /static/ {
+#         alias /srv/youjo/staticfiles/;
+#         add_header Cache-Control "public, max-age=2592000";
+#     }
+# }

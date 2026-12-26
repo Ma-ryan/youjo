@@ -1,0 +1,35 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}job tasks{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<div id="job-task-index">
+  <h4>Job Tasks</h4>
+
+  <table width="100%" class="highlightable">
+    <thead>
+      <tr>
+        <th width="5%">Id</th>
+        <th width="15%">Type</th>
+        <th width="10%">Status</th>
+        <th width="40%">Data</th>
+        {% if show_message %}<th width="30%">Message</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for task in tasks %}
+      <tr>
+        <td>{{ task.id }}</td>
+        <td><a href="/job_task/{{ task.id }}/">{{ task.task_type }}</a></td>
+        <td>{{ task.status }}</td>
+        <td>{{ task.pretty }}</td>
+        {% if show_message %}<td>{{ task.status_message }}</td>{% endif %}
+      </tr>
+      {% empty %}
+      <tr><td colspan="{% if show_message %}5{% else %}4{% endif %}">No jobs.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if page_links %}{% include "booru_ui/_paginator.html" %}{% endif %}
+</div>
+{% endblock %}

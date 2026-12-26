@@ -1,0 +1,460 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help &mdash; API{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="docs">
+  <h1>Help: API</h1>
+
+    <p>
+      The JSON API is moebooru-compatible: responses are plain JSON arrays and
+      the query syntax matches yande.re / Konachan. Base URL:
+      <code>{{ request.scheme }}://{{ request.get_host }}</code>
+    </p>
+    <ul>
+      <li><code>GET /post/index.json</code> — list of posts (aliases: <code>/post.json</code>, <code>/post.xml</code>)</li>
+      <li><code>GET /post/popular_{recent,by_day,by_week,by_month}.{json,xml}</code> — popular posts</li>
+      <li><code>GET/POST /post/similar.json</code> — image similarity search</li>
+      <li><code>GET /tag/index.json</code> — list of tags (aliases: <code>/tag.json</code>, <code>/tag.xml</code>)</li>
+      <li><code>GET /tag/autocomplete.json</code> — fuzzy tag autocomplete</li>
+      <li><code>GET /tag/summary.json</code> — tag blob for client-side tag completion (Moebooru parity)</li>
+      <li><code>GET /pool.{json,xml}</code> &amp; <code>/pool/show.{json,xml}?id=&lt;id&gt;</code> — pools &amp; pool posts</li>
+      <li><code>GET /note.{json,xml}</code>, <code>/comment.{json,xml}</code>, <code>/artist.{json,xml}</code>, <code>/user.json</code>, <code>/favorite/list_users.json</code></li>
+      <li><code>POST /post/{vote,update,create,flag,destroy}.json</code>, <code>/comment/create.json</code>, <code>/pool/{add_post,remove_post}.json</code>, <code>/note/update.json</code> — authenticated write API</li>
+    </ul>
+
+    <h2>Authentication</h2>
+    <p>
+      Generate your per-user API key at <a href="/settings/api/">/settings/api/</a>.
+      Authenticated API requests support:
+    </p>
+    <ul>
+      <li><strong>HTTP Basic Auth (recommended):</strong> <code>Authorization: Basic base64(username:api_key)</code></li>
+      <li><strong>Moebooru API key params:</strong> <code>username=&lt;user&gt;&amp;api_key=&lt;key&gt;</code> (POST body preferred over query string)</li>
+      <li><strong>Legacy client compatibility:</strong> apps that only provide <code>login</code> + <code>password_hash</code> can paste your <code>api_key</code> directly into the <code>password_hash</code> field (salted SHA1 password hashes are intentionally not supported).</li>
+    </ul>
+
+    <h2>Common parameters</h2>
+    <table class="param-table">
+      <thead><tr><th>parameter</th><th>description</th><th>example</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>limit</code></td>
+          <td>Number of items to return. Default <code>16</code>, maximum <code>100</code>.</td>
+          <td><code>limit=30</code></td>
+        </tr>
+        <tr>
+          <td><code>page</code></td>
+          <td>
+            1-based page number, or a keyset marker <code>b&lt;id&gt;</code> meaning
+            “posts with id less than &lt;id&gt;”. The keyset form is preferred by
+            scrapers for deep paging.
+          </td>
+          <td><code>page=2</code> / <code>page=b1492040</code></td>
+        </tr>
+        <tr>
+          <td><code>before_id</code></td>
+          <td>Equivalent to <code>page=b&lt;id&gt;</code> (id ordering only).</td>
+          <td><code>before_id=1492040</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Posts</h2>
+    <p><code>GET /post/index.json</code> returns a JSON array of post objects.</p>
+
+    <h3>Parameters</h3>
+    <table class="param-table">
+      <thead><tr><th>parameter</th><th>description</th><th>example</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>tags</code></td>
+          <td>
+            Space-separated list of tags (lowercased, deduplicated; max 6
+            required / 6 excluded). A post must contain <em>all</em> tags
+            present; prefix a tag with <code>-</code> to exclude it; prefix
+            with <code>~</code> to mean “any of the following”. Bare
+            <code>s</code>/<code>q</code>/<code>e</code> are rating shortcuts.
+            A <code>*</code> wildcard (e.g. <code>hatsune_*</code>,
+            <code>*hair</code>) is resolved against the tag table
+            (<code>ILIKE</code>, top-25 by post count); all positive wildcards
+            (including <code>~*tag</code>) pool into the <code>~</code>
+            any-of group, a wildcard that resolves to nothing matches zero
+            posts, and a typed <code>_</code> next to <code>*</code> is
+            literal (<code>*_hair</code> matches <code>blue_hair</code>, not
+            <code>armchair</code>).
+          </td>
+          <td><code>tags=1girl solo -blurry ~miku ~rin hatsune_*</code></td>
+        </tr>
+        <tr>
+          <td><code>rating</code> / <code>-rating</code></td>
+          <td>
+            <code>s</code> (safe), <code>q</code> (questionable),
+            <code>e</code> (explicit) — the first character decides, so
+            <code>safe</code>/<code>questionable</code>/<code>explicit</code>
+            also work. <code>-rating:e</code> negates. Bare <code>s</code>,
+            <code>q</code>, <code>e</code> tokens are equivalent shortcuts.
+          </td>
+          <td><code>rating:s</code>, <code>-rating:e</code>, <code>s</code></td>
+        </tr>
+        <tr>
+          <td><code>order</code></td>
+          <td>
+            Sort order. <code>id</code> (ascending), <code>id_desc</code>
+            (the API default), <code>score</code> / <code>score_asc</code>,
+            <code>height</code>, <code>width</code>, <code>file_size</code>,
+            <code>mpixels</code> / <code>mpixels_asc</code> (megapixels),
+            <code>created</code>, <code>portrait</code> / <code>landscape</code>
+            (aspect ratio), <code>random</code>,
+            <code>vote</code> (by recency of the vote — only with a
+            <code>vote:</code> search), <code>fav</code> (only with a
+            <code>fav:</code> search).
+          </td>
+          <td><code>order:score</code>, <code>order:id</code></td>
+        </tr>
+        <tr>
+          <td><code>width</code> / <code>height</code></td>
+          <td>
+            Dimension filter. Operators: <code>&gt;</code> <code>&lt;</code>
+            <code>&gt;=</code> <code>&lt;=</code> <code>=</code>, ranges
+            <code>a..b</code> (inclusive), open intervals <code>a..</code>
+            / <code>..b</code>, comma sets <code>a,b,c</code>.
+          </td>
+          <td><code>width:&gt;1920</code>, <code>width:1000..2000</code>, <code>height:..1080</code></td>
+        </tr>
+        <tr>
+          <td><code>file_size</code> / <code>score</code></td>
+          <td>Same operator/range syntax as width/height.</td>
+          <td><code>file_size:&gt;1000000</code>, <code>score:5..</code></td>
+        </tr>
+        <tr>
+          <td><code>pixels</code> / <code>mpixels</code></td>
+          <td>Filter on megapixels (<code>width × height / 1000000</code>, float). Same range syntax.</td>
+          <td><code>mpixels:&gt;2</code>, <code>pixels:..1</code></td>
+        </tr>
+        <tr>
+          <td><code>id</code></td>
+          <td>Any id form — exact, ranged, or comma set. An explicit <code>id:</code> query also includes deleted posts.</td>
+          <td><code>id:1492040</code>, <code>id:1000..2000</code>, <code>id:10,20,30</code></td>
+        </tr>
+        <tr>
+          <td><code>md5</code></td>
+          <td>32-char hex MD5 of the original file (comma list supported).</td>
+          <td><code>md5:0123456789abcdef0123456789abcdef</code></td>
+        </tr>
+        <tr>
+          <td><code>source</code></td>
+          <td>Case-insensitive substring match on the source URL.</td>
+          <td><code>source:example.com</code></td>
+        </tr>
+        <tr>
+          <td><code>status</code></td>
+          <td><code>active</code>, <code>pending</code>, <code>deleted</code>.</td>
+          <td><code>status:active</code></td>
+        </tr>
+        <tr>
+          <td><code>creator</code></td>
+          <td>Case-insensitive username match. Alias: <code>user:&lt;name&gt;</code>.</td>
+          <td><code>creator:someone</code>, <code>user:someone</code></td>
+        </tr>
+        <tr>
+          <td><code>parent</code></td>
+          <td><code>parent:&lt;id&gt;</code> — that post <em>and</em> all its children (the parent itself is included). <code>parent:none</code> — posts without a parent.</td>
+          <td><code>parent:1492040</code>, <code>parent:none</code></td>
+        </tr>
+        <tr>
+          <td><code>date</code></td>
+          <td>Upload date (<code>YYYY-MM-DD</code>) with the same range syntax; matches <code>created_at::date</code>.</td>
+          <td><code>date:2026-01-01..2026-12-31</code>, <code>date:&gt;=2026-01-01</code></td>
+        </tr>
+        <tr>
+          <td><code>ext</code></td>
+          <td>File extension, comma list supported.</td>
+          <td><code>ext:jpg</code>, <code>ext:jpg,png</code></td>
+        </tr>
+        <tr>
+          <td><code>ratio</code></td>
+          <td>Aspect ratio <code>w:h</code> (rounded to 3 decimals) or range over ratios.</td>
+          <td><code>ratio:16:9</code>, <code>ratio:1..2</code></td>
+        </tr>
+        <tr>
+          <td><code>deleted</code></td>
+          <td><code>true</code> — only deleted posts. <code>all</code> — include deleted in the result.</td>
+          <td><code>deleted:true</code>, <code>deleted:all</code></td>
+        </tr>
+        <tr>
+          <td><code>shown</code> / <code>holds</code> / <code>pending</code></td>
+          <td>
+            <code>shown:true</code> — only posts shown in the index;
+            <code>shown:only</code> / <code>shown:false</code> — only hidden
+            posts; <code>shown:all</code> — all posts (no visibility filter).
+            <code>holds:only|true</code> — only held (pending) posts;
+            <code>holds:all</code> — held and released; <code>holds:false</code> —
+            released only. <code>pending:only|all|false</code> likewise for
+            the pending status.
+          </td>
+          <td><code>shown:only</code>, <code>pending:only</code></td>
+        </tr>
+        <tr>
+          <td><code>vote</code> / <code>-vote</code> / <code>fav</code></td>
+          <td>
+            <code>vote:&lt;score&gt;:&lt;user&gt;</code> — posts the user
+            voted at the given score (range syntax supported, e.g.
+            <code>vote:&gt;=2:bob</code>). <code>-vote:&lt;user&gt;</code> —
+            posts the user has <em>not</em> voted on (unknown user: error).
+            <code>fav:&lt;user&gt;</code> — the user’s favourites (score-3
+            votes). An unknown user in <code>vote:</code>/<code>fav:</code>
+            simply matches nothing.
+          </td>
+          <td><code>vote:3:bob</code>, <code>-vote:bob</code>, <code>fav:bob</code></td>
+        </tr>
+        <tr>
+          <td><code>unlocked</code></td>
+          <td><code>unlocked:rating</code> — posts without a rating lock.</td>
+          <td><code>unlocked:rating</code></td>
+        </tr>
+        <tr>
+          <td><code>limit</code></td>
+          <td>In-query limit (1–1000); wins over the <code>?limit=</code> parameter.</td>
+          <td><code>limit:500</code></td>
+        </tr>
+        <tr>
+          <td><code>api_version</code></td>
+          <td>
+            <code>2</code> wraps the response in
+            <code>{posts, tags, votes, pools, pool_posts}</code>; set
+            <code>include_tags</code>/<code>include_votes</code>/<code>include_pools</code>
+            to <code>0</code> to omit those keys. Default <code>1</code> is a
+            bare array.
+          </td>
+          <td><code>api_version=2</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Examples</h3>
+    <ul>
+      <li><code>/post/index.json?tags=1girl solo</code> — posts with both tags</li>
+      <li><code>/post/index.json?tags=-blurry -watermark s</code> — clean safe posts (bare rating shortcut)</li>
+      <li><code>/post/index.json?tags=~miku ~rin order:score</code> — either character, by score</li>
+      <li><code>/post/index.json?tags=width:1920..2560 height:..1080 order:mpixels</code> — large art</li>
+      <li><code>/post/index.json?tags=id:1000..2000&amp;limit=50</code> — id window (includes deleted)</li>
+      <li><code>/post/index.json?limit=100&amp;page=b1492040</code> — keyset paging (scrapers)</li>
+      <li><code>/post/index.json?tags=1girl&amp;api_version=2</code> — wrapped payload</li>
+    </ul>
+
+    <h3>Post JSON fields</h3>
+    <table class="param-table">
+      <thead><tr><th>field</th><th>type</th><th>description</th></tr></thead>
+      <tbody>
+        <tr><td><code>id</code></td><td>int</td><td>Unique post id.</td></tr>
+        <tr><td><code>tags</code></td><td>string</td><td>Space-delimited tag list.</td></tr>
+        <tr><td><code>created_at</code></td><td>int</td><td>Unix timestamp of upload.</td></tr>
+        <tr><td><code>updated_at</code></td><td>int</td><td>Unix timestamp of last change.</td></tr>
+        <tr><td><code>creator_id</code></td><td>int|null</td><td>Uploader id (null for anonymous).</td></tr>
+        <tr><td><code>approver_id</code></td><td>int|null</td><td>Approver id (null if unapproved).</td></tr>
+        <tr><td><code>author</code></td><td>string</td><td>Uploader username ("”" if anonymous).</td></tr>
+        <tr><td><code>change</code></td><td>int</td><td>Data version counter (always 1 here).</td></tr>
+        <tr><td><code>source</code></td><td>string</td><td>Source URL.</td></tr>
+        <tr><td><code>score</code></td><td>int</td><td>Community score.</td></tr>
+        <tr><td><code>md5</code></td><td>string</td><td>MD5 of the original file.</td></tr>
+        <tr><td><code>file_size</code></td><td>int</td><td>Original file size in bytes.</td></tr>
+        <tr><td><code>file_ext</code></td><td>string</td><td>Original file extension.</td></tr>
+        <tr><td><code>file_url</code></td><td>string</td><td>URL of the original file.</td></tr>
+        <tr><td><code>is_shown_in_index</code></td><td>bool</td><td>True when the post is shown in the index.</td></tr>
+        <tr><td><code>preview_url</code></td><td>string</td><td>URL of the 150px WebP preview.</td></tr>
+        <tr><td><code>preview_width</code></td><td>int</td><td>Requested preview width (150).</td></tr>
+        <tr><td><code>preview_height</code></td><td>int</td><td>Requested preview height (150).</td></tr>
+        <tr><td><code>actual_preview_width</code></td><td>int</td><td>Actual preview width (aspect preserved).</td></tr>
+        <tr><td><code>actual_preview_height</code></td><td>int</td><td>Actual preview height.</td></tr>
+        <tr><td><code>sample_url</code></td><td>string|null</td><td>≤1280px WebP sample (null when original is small).</td></tr>
+        <tr><td><code>sample_width</code></td><td>int|null</td><td>Sample width.</td></tr>
+        <tr><td><code>sample_height</code></td><td>int|null</td><td>Sample height.</td></tr>
+        <tr><td><code>sample_file_size</code></td><td>int</td><td>Sample file size in bytes.</td></tr>
+        <tr><td><code>jpeg_url</code></td><td>string</td><td>URL of the progressive JPEG derivative for PNG uploads (falls back to <code>file_url</code>).</td></tr>
+        <tr><td><code>jpeg_width</code></td><td>int</td><td>JPEG derivative width (or original width).</td></tr>
+        <tr><td><code>jpeg_height</code></td><td>int</td><td>JPEG derivative height (or original height).</td></tr>
+        <tr><td><code>jpeg_file_size</code></td><td>int</td><td>JPEG derivative file size in bytes (or original file size).</td></tr>
+        <tr><td><code>rating</code></td><td>string</td><td><code>s</code>, <code>q</code> or <code>e</code>.</td></tr>
+        <tr><td><code>has_children</code></td><td>bool</td><td>True when this post is a parent of others.</td></tr>
+        <tr><td><code>parent_id</code></td><td>int|null</td><td>Id of the parent post.</td></tr>
+        <tr><td><code>status</code></td><td>string</td><td><code>active</code>, <code>pending</code>, <code>flagged</code> or <code>deleted</code>.</td></tr>
+        <tr><td><code>width</code></td><td>int</td><td>Original width in px.</td></tr>
+        <tr><td><code>height</code></td><td>int</td><td>Original height in px.</td></tr>
+        <tr><td><code>is_held</code></td><td>bool</td><td>True when held from the index by the uploader (unheld via <code>/post/activate.json</code>).</td></tr>
+        <tr><td><code>is_rating_locked</code></td><td>bool</td><td>Rating change lock flag.</td></tr>
+        <tr><td><code>is_note_locked</code></td><td>bool</td><td>Note editing lock flag.</td></tr>
+        <tr><td><code>is_pending</code></td><td>bool</td><td>Moderation queue flag (<code>status == "pending"</code>).</td></tr>
+        <tr><td><code>last_noted_at</code></td><td>int</td><td>Unix timestamp of the last note (0 = never).</td></tr>
+        <tr><td><code>last_commented_at</code></td><td>int</td><td>Unix timestamp of the last comment (0 = never).</td></tr>
+        <tr><td><code>frames_pending_string</code></td><td>string</td><td>Pending sub-frame crop specification (<code>LxT,WxH;...</code>).</td></tr>
+        <tr><td><code>frames_pending</code></td><td>array</td><td>Pending sub-frame crop objects.</td></tr>
+        <tr><td><code>frames_string</code></td><td>string</td><td>Active generated sub-frame crop specification (<code>LxT,WxH;...</code>).</td></tr>
+        <tr><td><code>frames</code></td><td>array</td><td>Active generated sub-frame crop objects with crop URLs and dimensions.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Tags</h2>
+    <p><code>GET /tag/index.json</code> returns a JSON array of tag objects.</p>
+    <table class="param-table">
+      <thead><tr><th>parameter</th><th>description</th><th>example</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>name</code></td>
+          <td>Substring match on the tag name (trigram-indexed).</td>
+          <td><code>name=miku</code></td>
+        </tr>
+        <tr>
+          <td><code>order</code></td>
+          <td><code>date</code> (default, newest first), <code>count</code> (most used), <code>name</code> (alphabetical).</td>
+          <td><code>order=count</code></td>
+        </tr>
+        <tr>
+          <td><code>after_id</code></td>
+          <td>
+            Keyset sync parameter: return tags with id greater than
+            <code>after_id</code>, ordered by id. Use it together with
+            <code>limit</code> to walk the whole tag table.
+          </td>
+          <td><code>after_id=251583&amp;limit=100</code></td>
+        </tr>
+        <tr>
+          <td><code>limit</code> / <code>page</code></td>
+          <td>
+            As above, except the tag cap is <code>1000</code> and
+            <code>limit=0</code> means “all matching tags” (served in
+            1000-row batches) — the standard exhaustive tag sync request.
+          </td>
+          <td><code>limit=50</code>, <code>limit=0</code></td>
+        </tr>
+      </tbody>
+    </table>
+    <h3>Tag JSON fields</h3>
+    <table class="param-table">
+      <thead><tr><th>field</th><th>type</th><th>description</th></tr></thead>
+      <tbody>
+        <tr><td><code>id</code></td><td>int</td><td>Unique tag id (use with <code>after_id</code> for syncs).</td></tr>
+        <tr><td><code>name</code></td><td>string</td><td>Tag name.</td></tr>
+        <tr><td><code>type</code></td><td>int</td><td>0 general, 1 artist, 3 copyright, 4 character, 5 circle, 6 faults.</td></tr>
+        <tr><td><code>count</code></td><td>int</td><td>Number of posts using the tag.</td></tr>
+        <tr><td><code>post_count</code></td><td>int</td><td>Alias of <code>count</code> (kept for compatibility).</td></tr>
+        <tr><td><code>created_at</code></td><td>int</td><td>Unix timestamp of first use.</td></tr>
+        <tr><td><code>updated_at</code></td><td>int</td><td>Unix timestamp of last change.</td></tr>
+        <tr><td><code>ambiguous</code></td><td>bool</td><td>True for ambiguous (multiple meanings) tags.</td></tr>
+        <tr><td><code>change</code></td><td>int</td><td>Data version counter (always 1 here).</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Tag summary (client-side completion)</h3>
+    <p>
+      <code>GET /tag/summary.json</code> returns
+      <code>{"version": N, "data": "&lt;blob&gt;"}</code> — one compact blob of
+      every tag with <code>post_count &gt; 0</code>:
+      <code>&lt;type&gt;`name`alias`alias...`</code> per tag, with one space
+      after every entry (approved aliases only). The tag-completion widget
+      (upload + post edit pages) downloads the blob once, caches it in
+      <code>localStorage</code>, and completes locally — word prefix, name
+      swap, and ordered-character matching, recent tags first. Revalidation:
+      <code>?version=N</code> returns
+      <code>{"version": N, "unchanged": true}</code> when N is current.
+    </p>
+
+    <h3>Tag autocomplete</h3>
+    <p>
+      <code>GET /tag/autocomplete.json</code> returns
+      <code>{"tags": [...]}</code> — the fragment being typed matched in three
+      index-backed tiers, in that order: prefix
+      (<code>name ILIKE 'q%'</code>), substring (pg_trgm GIN), and fuzzy
+      (the pg_trgm <code>%</code> operator, similarity ≥ 0.3). Results are
+      de-duplicated and capped. Parameters: <code>q</code> (aliases
+      <code>query</code>, <code>name</code>), <code>limit</code> (default 12,
+      max 25). Fragments under 2 characters return an empty list. Each entry:
+      <code>id</code>, <code>name</code>, <code>count</code>, <code>type</code>,
+      <code>match</code> (<code>prefix</code> / <code>substring</code> /
+      <code>fuzzy</code>).
+    </p>
+
+    <h2>Similar search</h2>
+    <p>
+      <code>GET/POST /post/similar.json</code> ranks the board&rsquo;s posts
+      against a query image (64-bit dHash of each preview, Hamming distance).
+      Every post in the response carries a <code>similarity</code> field
+      (percent of matching hash bits, one decimal); the source object
+      carries <code>"similarity": "Original"</code>.
+    </p>
+
+    <h3>Parameters</h3>
+    <table class="param-table">
+      <thead><tr><th>parameter</th><th>description</th><th>example</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>id</code></td>
+          <td>Source post id (searched against its preview; the source post itself is excluded from the matches).</td>
+          <td><code>id=12016</code></td>
+        </tr>
+        <tr>
+          <td><code>url</code></td>
+          <td>Remote image URL (http/https, 30 s timeout). Downloaded once and stored as a saved search.</td>
+          <td><code>url=https://example.com/a.jpg</code></td>
+        </tr>
+        <tr>
+          <td><code>file</code></td>
+          <td>Multipart upload (POST). Stored as a saved search; the returned <code>search_id</code> re-runs it without re-uploading.</td>
+          <td>form field <code>file</code></td>
+        </tr>
+        <tr>
+          <td><code>search_id</code></td>
+          <td>Id of a previous upload/url search (32-hex + <code>.webp</code>). Saved searches expire after 24 h.</td>
+          <td><code>search_id=9a8f94c0&hellip;.webp</code></td>
+        </tr>
+        <tr>
+          <td><code>threshold</code></td>
+          <td>Similarity floor, <code>0</code>&ndash;<code>1</code> (default <code>0.5</code>). <code>0</code> = &ldquo;show more&rdquo;.</td>
+          <td><code>threshold=0.9</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Response</h3>
+    <p>
+      On success (<code>200</code>): <code>{"posts": [...], "source": {...},
+      "search_id": &hellip;, "success": true}</code>. <code>posts</code> is the
+      ranked match list (cap 100, best first); <code>source</code> is the
+      source post (id searches) or an external-source object
+      (<code>id: "source"</code>, <code>preview_url</code>, <code>url</code>,
+      <code>width</code>/<code>height</code>) for upload/url searches;
+      <code>search_id</code> is <code>null</code> for id searches.
+    </p>
+    <p>
+      Errors: <code>404</code> <code>{"success": false, "reason": "Post not found"}</code>
+      (unknown <code>id</code>); <code>503</code>
+      <code>{"success": false, "reason": &hellip;}</code> for
+      &ldquo;no search supplied&rdquo;, &ldquo;Post deleted&rdquo;,
+      &ldquo;Search expired&rdquo;, download/save failures.
+    </p>
+
+    <h3>Examples</h3>
+    <ul>
+      <li><code>/post/similar.json?id=12016</code> — posts resembling post 12016</li>
+      <li><code>/post/similar.json?id=12016&amp;threshold=0</code> — &ldquo;show more&rdquo; (no floor)</li>
+      <li><code>POST /post/similar.json</code> with <code>file=</code> — search from an upload; reuse the returned <code>search_id</code></li>
+    </ul>
+
+    <h2>Error handling</h2>
+    <p>
+      Invalid queries (unknown parameters, malformed numbers, bad page markers)
+      return HTTP <code>400</code> with a plain-text reason. Malformed tag input
+      that is merely unknown is not an error — it simply matches nothing.
+    </p>
+
+    <h2>Scraper notes</h2>
+    <ul>
+      <li>Prefer <code>page=b&lt;id&gt;</code> keyset paging over deep integer pages.</li>
+      <li>Maximum <code>limit</code> is 100 per post request; 1000 per tag request.</li>
+      <li>Full tag sync: poll <code>/tag/index.json?after_id=&lt;last id&gt;&amp;limit=0</code> —
+          responses are ascending by <code>id</code> and pages are disjoint.</li>
+      <li>All timestamps are Unix epoch seconds (UTC); “never” timestamps are <code>0</code>.</li>
+      <li>Media URLs are stable forever: <code>/data/{image,sample,preview}/{md5[:2]}/{md5}.{ext}</code>.</li>
+      <li>Be polite: cache aggressively and respect your rate budget.</li>
+    </ul>
+</div>
+{% endblock %}

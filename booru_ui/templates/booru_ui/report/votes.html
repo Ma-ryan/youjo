@@ -1,0 +1,36 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}report: user votes{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<div id="report-votes">
+  <h4>Report: User Votes</h4>
+  <p>The following report shows user votes over the past three days.</p>
+
+  <div style="width: 200px; float: left;">
+  <table>
+    <thead>
+      <tr>
+        <th>User</th>
+        <th>Total</th>
+        <th>Votes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr class="{% cycle 'even' 'odd' %}">
+        <td>{% if u.user_href %}<a href="{{ u.user_href }}">{{ u.name }}</a>{% else %}{{ u.name }}{% endif %}</td>
+        <td>{% if u.total_href %}<a href="{{ u.total_href }}">{{ u.change_count }}</a>{% else %}{{ u.change_count }}{% endif %}</td>
+        <td>
+          <span class="stars">
+            {% for score, count, href in u.stars %}
+            {% if href %}<a href="{{ href }}" class="star" data-star="{{ score }}">{{ count }} <span class="score-on score-voted score-visible">★</span></a>{% else %}<span class="star" data-star="{{ score }}">{{ count }} <span class="score-on score-voted score-visible">★</span></span>{% endif %}
+            {% endfor %}
+          </span>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

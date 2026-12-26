@@ -1,0 +1,55 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}{% if tag %}edit {{ tag.name }}{% else %}edit tag{% endif %}{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_tag_footer.html" %}{% endblock %}
+{% block content %}
+<div id="tag-edit">
+  <h3>Edit tag</h3>
+  {% if error %}<div class="status-notice"><p>{{ error }}</p></div>{% endif %}
+
+  <form method="post" action="{% if standalone %}/tag/edit/{% else %}/tag/{{ tag.name|urlencode }}/update/{% endif %}">
+    {% csrf_token %}
+    <table class="form">
+      <tbody>
+        <tr>
+          <th width="15%"><label for="id_name">Tag name</label></th>
+          <td width="85%">
+            {% if standalone %}
+            <input type="text" id="id_name" name="tag[name]" value="{{ name_value|default:'' }}" size="40" autocomplete="off" data-autocomplete="/tag/autocomplete_name.json" required>
+            <p>Enter an existing tag name to change its type or ambiguity.</p>
+            {% else %}
+            <input type="text" id="id_name" name="display_name" value="{{ tag.name }}" readonly>
+            <p>Renaming a tag rewrites every post carrying it and is not available inline.</p>
+            {% endif %}
+          </td>
+        </tr>
+        <tr>
+          <th><label for="id_tag_type">Tag type</label></th>
+          <td>
+            <select id="id_tag_type" name="tag[tag_type]">
+              {% for value, label in type_choices %}
+              <option value="{{ value }}" {% if tag and tag.tag_type == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <th><label for="id_is_ambiguous">Ambiguous</label></th>
+          <td>
+            <input type="checkbox" id="id_is_ambiguous" name="tag[is_ambiguous]" value="1" {% if tag and tag.ambiguous %}checked{% endif %}>
+            <p>Ambiguous tags are not shown in the sidebar or autocomplete.</p>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="2">
+            <button type="submit">Save</button>
+            <button type="button" onclick="history.back();">Cancel</button>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </form>
+</div>
+{% endblock %}

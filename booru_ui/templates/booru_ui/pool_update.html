@@ -1,0 +1,51 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}edit pool: {{ pool.pretty_name }}{% endblock %}
+{% block subnavbar %}
+<li><a href="/pool/">List</a></li>
+<li><a href="/pool/{{ pool.id }}/">{{ pool.pretty_name }}</a></li>
+<li><a href="/help/pools">Help</a></li>
+{% endblock %}
+{% block content %}
+<div id="pool-update" class="page">
+  <h3>Edit Pool</h3>
+  {% if error %}<div class="status-notice">{{ error }}</div>{% endif %}
+
+  <form action="/pool/{{ pool.id }}/edit/" method="post">
+    {% csrf_token %}
+    <table class="form">
+      <tbody>
+        <tr>
+          <th style="width: 15%;"><label for="pool_name">Name</label></th>
+          <td style="width: 85%;"><input type="text" name="pool[name]" id="pool_name" value="{{ pool.pretty_name }}"></td>
+        </tr>
+        <tr>
+          <th><label for="pool_description">Description</label></th>
+          <td><textarea name="pool[description]" id="pool_description" cols="40" rows="10">{{ pool.description }}</textarea></td>
+        </tr>
+        {% if can_manage %}
+        <tr>
+          <th>
+            <label for="pool_is_public">Public</label>
+            <p>Private pools can only be edited by their creator (or a moderator).</p>
+          </th>
+          <td><input type="checkbox" name="pool[is_public]" id="pool_is_public" {% if pool.is_public %}checked{% endif %}></td>
+        </tr>
+        <tr>
+          <th>
+            <label for="pool_is_active">Active</label>
+            <p>Inactive pools are hidden from the pool lists.</p>
+          </th>
+          <td><input type="checkbox" name="pool[is_active]" id="pool_is_active" {% if pool.is_active %}checked{% endif %}></td>
+        </tr>
+        {% endif %}
+        <tr>
+          <td colspan="2">
+            <button type="submit">Save</button>
+            <a href="/pool/{{ pool.id }}/">Cancel</a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </form>
+</div>
+{% endblock %}

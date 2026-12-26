@@ -1,0 +1,34 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}login{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<div id="user-login" class="page">
+  <h4>Login</h4>
+  {% if notice and notice != request.GET.notice %}<div class="status-notice">{{ notice }}</div>{% endif %}
+  {% if error %}<div class="status-notice">{{ error }}</div>{% endif %}
+  <p>
+    You need an account to access some parts of {{ app_name }}.
+    You can register for an account <a href="/register/">here</a>.
+    Click <a href="/user/reset_password/">here</a> to reset your password, or
+    <a href="/user/resend_confirmation/">here</a> to resend your confirmation email.
+  </p>
+
+  <form action="/login/" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="url" value="{{ url_param }}">
+    <table class="form">
+      <tr>
+        <th width="15%"><label class="block" for="user_name">Name</label></th>
+        <td width="85%"><input type="text" name="user[name]" id="user_name" tabindex="1" autocomplete="username"></td>
+      </tr>
+      <tr>
+        <th><label class="block" for="user_password">Password</label></th>
+        <td><input type="password" name="user[password]" id="user_password" tabindex="1" autocomplete="current-password"></td>
+      </tr>
+      <tr>
+        <td colspan="2"><button type="submit" tabindex="1">Login</button></td>
+      </tr>
+    </table>
+  </form>
+</div>
+{% endblock %}

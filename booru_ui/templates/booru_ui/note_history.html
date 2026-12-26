@@ -1,0 +1,44 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}note history{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_note_footer.html" %}{% endblock %}
+{% block content %}
+{# Moebooru note/history.html.erb: the table is the whole content (no sidebar, no heading). #}
+<table width="100%" class="row-highlight">
+  <thead>
+    <tr>
+      <th></th>
+      <th width="5%">Post</th>
+      <th width="5%">Note</th>
+      <th width="60%">Body</th>
+      <th width="10%">Edited By</th>
+      <th width="10%">Date</th>
+      <th width="10%">Options</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for v in versions %}
+    <tr class="{% if forloop.counter|divisibleby:2 %}even{% else %}odd{% endif %}">
+      <td style="background: {{ v.post_id|id_color }};"></td>
+      <td><a href="/post/{{ v.post_id }}/">{{ v.post_id }}</a></td>
+      <td><a href="/note/history/?id={{ v.note_id }}">{{ v.note_id }}.{{ v.version }}</a></td>
+      <td>{{ v.body }}{% if not v.is_active %} (deleted){% endif %}</td>
+      {% if v.author %}
+      <td><a href="/user/{{ v.author.username }}/">{{ v.author.username }}</a></td>
+      {% else %}
+      <td>Anonymous</td>
+      {% endif %}
+      <td>{{ v.updated_at|date:"m/d/y" }}</td>
+      <td>
+        {# Rails UJS data-method=POST + confirm; the global click handler in main.js submits a one-off form #}
+        <a href="/note/revert/?id={{ v.note_id }}&amp;version={{ v.version }}"
+           data-method="post"
+           confirm="Do you really wish to revert to this note?">Revert</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% include "booru_ui/_paginator.html" %}
+{% endblock %}

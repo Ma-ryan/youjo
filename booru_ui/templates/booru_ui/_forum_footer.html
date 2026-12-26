@@ -1,0 +1,10 @@
+<li><a href="/forum/new/">New topic</a></li>
+{% if is_logged_in %}
+<li>
+  <form action="/forum/mark_all_read/" method="post" class="inline-form">
+    {% csrf_token %}
+    <button type="submit" class="link-button">Mark all read</button>
+  </form>
+</li>
+{% endif %}
+<li><a href="/help/forum">Help</a></li>

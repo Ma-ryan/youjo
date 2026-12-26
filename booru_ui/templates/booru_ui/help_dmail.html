@@ -1,0 +1,20 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: dmail{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Dmail</h1>
+
+  <div class="section">
+    <p>Dmail is direct messaging between users. Open your <a href="/dmail/inbox/">inbox</a> from the My Account menu (or the "My Dmail" links on your <a href="/account/">account page</a> and profile), and use <strong>Compose</strong> to start a new message — or the <strong>Send message</strong> link on any user's profile to message them directly.</p>
+    <ul>
+      <li>Messages are <a href="/help/dtext">DText</a>-formatted; the Compose page has a Preview button.</li>
+      <li>The <strong>Respond</strong> link on a message you received starts a reply thread; <strong>Show conversation</strong> reveals the earlier messages in the thread.</li>
+      <li>Unread messages are bold in the inbox, and a <strong>New Mail</strong> badge appears in the top menu until you've read them (or use <strong>Mark all read</strong>).</li>
+      <li>You can send at most 10 dmails per hour.</li>
+      <li>Blocked accounts may only send dmails to moderators — it's the one channel that stays open while banned.</li>
+    </ul>
+    <p>Being recorded (see <a href="/help/users#records">user records</a>) also sends you a dmail notification.</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}upload{% endblock %}
+{% block content %}
+<div id="post-add">
+  <div id="static_notice" style="display: none;"></div>
+  {% if deleted_count %}
+  {# Moebooru posts_deleted notice: "recently deleted" -> the deleted index filtered to this user (viewing it acknowledges); "dismiss" -> post#acknowledge_new_deleted_posts. #}
+  <div id="posts-deleted-notice" class="has-deleted-posts" style="margin-bottom: 1em;">
+    {% if deleted_count == 1 %}One of your posts was {% else %}Some of your posts were {% endif %}<a href="/post/deleted_index/?user_id={{ user.id }}">recently deleted</a>.
+    (<form method="post" action="/post/acknowledge_new_deleted_posts/" class="inline-form">{% csrf_token %}<button type="submit" class="link-button js-ack-deleted">dismiss this message</button></form>)
+  </div>
+  {% endif %}
+
+  {% if not is_privileged %}
+  <div style="margin-bottom: 2em;">
+    <h4>Upload Guidelines</h4>
+    <p>Please keep the following guidelines in mind when uploading something.</p>
+    <ul style="margin-left: 1.5em;">
+      <li>Avoid uploading images with <a href="/wiki/show/?title=compression_artifacts">compression artifacts</a> or <a href="/wiki/show/?title=watermark">obnoxious watermarks</a>.</li>
+      <li><a href="/help/post_relationships">Group related posts using parent/child relationships</a>.</li>
+      <li>Tag your uploads thoroughly (<a href="/help/tags">tagging guidelines</a>).</li>
+    </ul>
+    <p>You can upload {{ remaining_quota }} more post{{ remaining_quota|pluralize }} today.</p>
+  </div>
+  {% endif %}
+
+  <div class="content no-sidebar">
+    {# Moebooru post#upload (upload.html.erb): tfoot submit row, 15% label column. #}
+    <form id="upload-form" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% with safe_preview=preview_url|safe_http_url %}
+      {% if safe_preview %}
+      <div id="posts">
+        <img id="image" src="{{ safe_preview }}" alt="{{ safe_preview }}" title="Preview" referrerpolicy="no-referrer">
+        <p id="scale"></p>
+        <script>
+          (function () {
+            var image = document.getElementById("image");
+            image.addEventListener("load", function () {
+              if (image.naturalHeight > 400) {
+                var ratio = 400 / image.naturalHeight;
+                image.width = Math.round(image.naturalWidth * ratio);
+                image.height = 400;
+                document.getElementById("scale").textContent =
+                  "Scaled " + Math.round(100 * ratio) + "%";
+              }
+            });
+          })();
+        </script>
+      </div>
+      {% endif %}
+      {% endwith %}
+      <table class="form">
+        <tfoot>
+          <tr>
+            <td></td>
+            <td>
+              <button type="submit" class="upload-button submit" tabindex="8" accesskey="s">Upload</button>
+              <button type="button" class="cancel" id="upload-cancel" style="display: none;">Cancel</button>
+              <div id="progress" class="upload-progress-bar" style="display: none;">
+                <div class="upload-progress-bar-fill"></div>
+              </div>
+              <span style="display: none;" id="post-exists">Post already exists: <a href="#" id="post-exists-link"></a></span>
+              <span style="display: none; color: #ff9aa0; margin-left: 0.5em;" id="post-upload-error"></span>
+            </td>
+          </tr>
+        </tfoot>
+        <tbody>
+          <tr>
+            {# Moebooru's file field is not required: a file-less submission is the "source upload" (download from the source URL). #}
+            <th width="15%"><label for="file">File</label></th>
+            <td width="85%">
+              <input type="file" name="file" id="file" accept="image/*,video/mp4,video/webm" tabindex="1">
+              <span class="similar-results" id="upload-similar-results" style="display: none; margin-left: 0.75em;"></span>
+            </td>
+          </tr>
+          <tr>
+            <th>
+              <label for="source">Source</label>
+              {% if not is_privileged %}
+              <p>You can enter a URL here to download from a website.</p>
+              {% endif %}
+            </th>
+            <td>
+              <input type="text" name="source" id="source" size="50"
+                     value="{{ source_value|default:'' }}">
+              <a href="#" id="find-artist" data-toggle="related-tags" data-type="artist-url">Find artist</a>
+            </td>
+          </tr>
+          <tr>
+            <th>
+              <label for="tags">Tags</label>
+              {% if not is_privileged %}
+              <p>Separate tags with spaces (<a href="/help/tags" target="_blank">help</a>)</p>
+              {% endif %}
+            </th>
+            <td>
+              {# Moebooru renders :size => "60x2" (Rails WxH, a 60-col x 2-row box). #}
+              <textarea name="tags" id="tags" cols="60" rows="2" tabindex="3"
+                        autocomplete="off" spellcheck="false">{{ tags_value|default:'' }}</textarea>
+              <a href="#" data-toggle="related-tags" data-type="all">Related tags</a> |
+              <a href="#" data-toggle="related-tags" data-type="artist">Related artists</a> |
+              <a href="#" data-toggle="related-tags" data-type="char">Related characters</a> |
+              <a href="#" data-toggle="related-tags" data-type="copyright">Related copyrights</a> |
+              <a href="#" data-toggle="related-tags" data-type="circle">Related circles</a>
+            </td>
+          </tr>
+          <tr>
+            <th><label for="parent">Parent</label></th>
+            <td>
+              <input type="text" name="parent" id="parent" size="5" tabindex="4"
+                     value="{{ parent_value|default:'' }}">
+              <div id="parent-preview" style="margin-top: 0.4em;"></div>
+            </td>
+          </tr>
+          <tr>
+            <th>
+              <label id="rating-label" for="rating-q">Rating</label>
+              {% if not is_privileged %}
+              <p>Explicit tags include sex, pussy, penis, masturbation, blowjob, etc. (<a href="/help/ratings" target="_blank">help</a>)</p>
+              {% endif %}
+            </th>
+            <td>
+              <label>
+                <input type="radio" tabindex="5" name="rating" value="e" id="rating-e" {% if rating_value == "e" %}checked{% endif %}>
+                Explicit
+              </label>
+              <label>
+                <input type="radio" tabindex="6" name="rating" value="q" id="rating-q" {% if rating_value == "q" or not rating_value %}checked{% endif %}>
+                Questionable
+              </label>
+              <label>
+                <input type="radio" tabindex="7" name="rating" value="s" id="rating-s" {% if rating_value == "s" %}checked{% endif %}>
+                Safe
+              </label>
+            </td>
+          </tr>
+          <tr>
+            <th>
+              <label for="post_is_held">Hold this post</label>
+              <p>Keep this post out of the main index until you activate it.</p>
+            </th>
+            <td><input type="checkbox" name="post[is_held]" id="post_is_held" value="1"></td>
+          </tr>
+          {% if is_contributor %}
+          <tr>
+            <th><label for="anonymous">Upload anonymously</label></th>
+            <td><input type="checkbox" name="anonymous" id="anonymous" value="1"></td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </form>
+
+    <div>
+      <h5>Related Tags</h5>
+      <div id="related"><em>none</em></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

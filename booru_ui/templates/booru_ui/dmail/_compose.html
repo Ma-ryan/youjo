@@ -1,0 +1,33 @@
+<form method="post" action="/dmail/compose/" id="dmail-compose-form">
+  {% csrf_token %}
+  <input type="hidden" name="dmail[parent_id]" id="dmail_parent_id" value="{{ parent_id|default_if_none:'' }}">
+  <table width="100%">
+    <tbody>
+      <tr>
+        <th width="15%"><label for="dmail_to_name">To</label></th>
+        <td width="85%"><input type="text" name="dmail[to_name]" id="dmail_to_name" value="{{ to_name }}" autocomplete="off" data-autocomplete="/user/autocomplete_name.json"></td>
+      </tr>
+      <tr>
+        <th><label for="dmail_title">Title</label></th>
+        <td><input type="text" name="dmail[title]" id="dmail_title" maxlength="100" value="{{ title|default_if_none:'' }}"></td>
+      </tr>
+      <tr>
+        <th><label for="dmail_body">Body</label></th>
+        <td><textarea name="dmail[body]" id="dmail_body" rows="25" cols="50" class="default">{{ body|default_if_none:'' }}</textarea></td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr>
+        <td></td>
+        <td>
+          <button type="submit">Send</button>
+          <button type="button" id="dmail-preview">Preview</button>
+        </td>
+      </tr>
+      <tr>
+        <td></td>
+        <td><div id="dmail-preview-area" style="width: 400px;"></div></td>
+      </tr>
+    </tfoot>
+  </table>
+</form>

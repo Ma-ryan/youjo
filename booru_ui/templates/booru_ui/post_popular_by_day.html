@@ -1,0 +1,19 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}Exploring {{ day.year }}/{{ day.month }}/{{ day.day }}{% endblock %}
+{% block content %}
+<div id="post-popular">
+  <h3>
+    <a href="/post/popular_by_day/?year={{ prev_date.year }}&amp;month={{ prev_date.month }}&amp;day={{ prev_date.day }}">&laquo;</a>
+    {{ day|date:"F d, Y" }}
+    {% if day <= today %}
+    <a href="/post/popular_by_day/?year={{ next_date.year }}&amp;month={{ next_date.month }}&amp;day={{ next_date.day }}">&raquo;</a>
+    {% endif %}
+  </h3>
+
+  {% include "booru_ui/_popular_grid.html" %}
+</div>
+{% endblock %}
+
+{% block subnavbar %}
+{% include "booru_ui/_popular_subnavbar.html" %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: post relationships{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Post Relationships</h1>
+
+  <div class="section">
+    <p>Every post can have a parent. Any post that has a parent will not show up in the main listing (it is hidden from the index). However, the post will appear again if a user does any kind of tag search. This makes it useful for things like duplicates.</p>
+    <p>Please do not use parent/children for pages of a manga or doujinshi. It's better to use an ordered <a href="/help/pools">pool</a> for these.</p>
+    <p>To set a parent, enter the id number of the parent post when you upload or edit a post (or use the <code>parent:1234</code> tagging metatag). To search for all the children of a parent post, search <code>parent:1234</code> — which includes post 1234 itself. To find posts with no parent, use <code>parent:none</code>.</p>
+  </div>
+</div>
+{% endblock %}

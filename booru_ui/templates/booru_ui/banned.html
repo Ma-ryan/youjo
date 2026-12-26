@@ -1,0 +1,10 @@
+{% extends "booru_ui/base_bare.html" %}
+{% block title %}banned{% endblock %}
+{% block content %}
+<div id="banned" style="max-width: 40em; margin: 4em auto;">
+  <h2><a href="/" id="site-link">{{ app_name }}</a></h2>
+  <h5>You have been banned</h5>
+  <p><b>Reason</b>: {{ ban.reason|default:"no reason given" }}</p>
+  <p>{{ expires_text }}</p>
+</div>
+{% endblock %}

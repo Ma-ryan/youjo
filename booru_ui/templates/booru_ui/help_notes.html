@@ -1,0 +1,21 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: notes{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Notes</h1>
+
+  <div class="section">
+    <p>You can annotate images with notes. This is primarily used to translate text. Please do not use a note when a comment would suffice.</p>
+    <p>If you have an issue with an existing note or have a comment about it, instead of replacing the note, post a comment. Comments are more visible to other users, and chances are someone will respond to your inquiry.</p>
+    <p>You can create a new note via the <strong>Add translation</strong> link in the post's options panel. The note appears as a box over the image; drag it to move it, and drag its bottom-right corner to resize it. Hovering over a note shows its body; clicking the body opens the editor with four actions:</p>
+    <ul>
+      <li><strong>Save</strong> — saves the note to the database.</li>
+      <li><strong>Cancel</strong> — reverts the note to the last saved copy (position, dimensions, and text).</li>
+      <li><strong>History</strong> — the note's edit history at <a href="/note/history/">note history</a>. Every save is kept, so notes can be reverted to an older version or undeleted.</li>
+      <li><strong>Remove</strong> — deactivates the note without destroying it; it can be restored by reverting to a previous version.</li>
+    </ul>
+    <p>Note bodies are <a href="/help/dtext">DText</a>; surround a block of text with <code>&lt;tn&gt;…&lt;/tn&gt;</code> to mark it as a translation note. A post can be note-locked by a mod, which stops further note edits.</p>
+  </div>
+</div>
+{% endblock %}

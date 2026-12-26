@@ -1,0 +1,15 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}compose{% endblock %}
+{% block content %}
+<h4>Compose</h4>
+
+{% if error %}<div class="status-notice"><p>{{ error }}</p></div>{% endif %}
+
+{% include "booru_ui/dmail/_compose.html" %}
+{% endblock %}
+
+{% block subnavbar %}
+<li><a href="/dmail/inbox/">Inbox</a></li>
+<li><a href="/dmail/compose/">Compose</a></li>
+<li><a href="/dmail/mark_all_read/">Mark all read</a></li>
+{% endblock %}

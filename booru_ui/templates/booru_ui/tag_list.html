@@ -1,0 +1,82 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}tags{% endblock %}
+{% block subnavbar %}
+{% include "booru_ui/_tag_footer.html" %}
+{% endblock %}
+{% block content %}
+{# Moebooru tag/index.html.erb — no sidebar, no page heading. #}
+<div id="tag-index">
+  <form action="/tag/" method="get">
+    <table class="form">
+      <tbody>
+        <tr>
+          <th width="15%">
+            <label for="id_tag_name">Tag name</label>
+            <p>Use * as a wildcard.</p>
+          </th>
+          <td width="85%"><input type="text" name="name" id="id_tag_name" value="{{ name }}" size="40"></td>
+        </tr>
+        <tr>
+          <th><label for="id_tag_type">Tag type</label></th>
+          <td>
+            <select name="type" id="id_tag_type">
+              <option value="" {% if not type %}selected{% endif %}>Any</option>
+              <option value="0" {% if type == "0" %}selected{% endif %}>General</option>
+              <option value="1" {% if type == "1" %}selected{% endif %}>Artist</option>
+              <option value="3" {% if type == "3" %}selected{% endif %}>Copyright</option>
+              <option value="4" {% if type == "4" %}selected{% endif %}>Character</option>
+              <option value="5" {% if type == "5" %}selected{% endif %}>Circle</option>
+              <option value="6" {% if type == "6" %}selected{% endif %}>Faults</option>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <th><label for="id_tag_order">Order</label></th>
+          <td>
+            <select name="order" id="id_tag_order">
+              <option value="name" {% if order == "name" or not order %}selected{% endif %}>Name</option>
+              <option value="count" {% if order == "count" %}selected{% endif %}>Count</option>
+              <option value="date" {% if order == "date" %}selected{% endif %}>Date</option>
+            </select>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="2"><input type="submit" value="Search"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </form>
+
+  <table class="highlightable" width="100%">
+    <thead>
+      <tr>
+        <th width="60px">Posts</th>
+        <th>Name</th>
+        <th width="200px">Type</th>
+        <th width="120px" colspan="2">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in tags %}
+      <tr class="{% cycle 'even' 'odd' %}">
+        <td class="num">{{ t.post_count }}</td>
+        <td class="tag-type-{{ t.tag_type|tag_type_name }}">
+          <a href="/wiki/show/?title={{ t.name|urlencode }}">?</a>
+          <a href="/?tags={{ t.name|urlencode }}">{{ t.name }}</a>
+        </td>
+        <td>{{ t.tag_type|tag_type_name }}{% if t.ambiguous %}, ambiguous{% endif %}</td>
+        <td width="60px">{% if is_member %}<a href="/tag/{{ t.name|urlencode }}/edit/">Edit</a>{% endif %}</td>
+        <td width="60px"><a href="/history/?search=tag:{{ t.id }}">History</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="empty">No tags found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% include "booru_ui/_paginator.html" %}
+</div>
+{% endblock %}

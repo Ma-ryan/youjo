@@ -1,0 +1,11 @@
+{% extends "booru_ui/base_bare.html" %}
+{% block title %}500{% endblock %}
+{% block content %}
+<h1>{{ ex_class }} exception raised</h1>
+<ul style="font-family: monospace; font-size: 1.2em; list-style-type: none;">
+  <li>{{ ex }}</li>
+  {% for line in ex_lines %}
+  <li style="list-style-type: none;">{{ line }}</li>
+  {% endfor %}
+</ul>
+{% endblock %}

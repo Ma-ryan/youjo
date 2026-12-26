@@ -1,0 +1,15 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: pools{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Pools</h1>
+
+  <div class="section">
+    <p>Pools are groups of posts with a common theme. They are similar to <a href="/help/favorites">favorites</a> with three important differences: public pools allow anyone to add to or remove from them, you can create multiple pools, and posts in a pool can be <em>ordered</em> (each post has a sequence, e.g. manga pages). This makes pools ideal for subjective tags, or for posts that are part of a series.</p>
+    <p>To add a post to a pool, click <strong>Add to pool</strong> on the post's page and pick (or create) the pool. To import several posts at once, use the pool's <strong>Import</strong> link: run any <a href="/help/cheatsheet">tag search</a>, review the results, and finish the import. To remove a post, open the pool page and use the <strong>remove</strong> link next to the post; sequence can be changed per post as well. A pool's posts can also be downloaded as a ZIP.</p>
+    <p>Pools can be private or public. A private pool means only you (and mods) can update it; public pools can be updated by anyone.</p>
+    <p>Search posts in a pool with <code>pool:name</code> (name pattern), <code>pool:10</code> (by id), or <code>pool:*</code> (any active pool), and remove them with <code>-pool:…</code>. When <a href="/help/cheatsheet">tagging</a> an upload, <code>pool:name</code> adds it to the pool automatically.</p>
+  </div>
+</div>
+{% endblock %}

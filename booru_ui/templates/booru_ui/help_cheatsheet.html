@@ -1,0 +1,232 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: cheat sheet{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Cheat Sheet</h1>
+
+  <div class="section">
+    <h4>Searching</h4>
+    <dl>
+      <dt>tag1 tag2</dt>
+      <dd>Search for posts that have tag1 and tag2.</dd>
+
+      <dt>~tag1 ~tag2</dt>
+      <dd>Search for posts that have tag1 or tag2.</dd>
+
+      <dt>-tag1</dt>
+      <dd>Search for posts that don't have tag1.</dd>
+
+      <dt>tag1*</dt>
+      <dd>Search for posts with tags that start with tag1.</dd>
+
+      <dt>s / q / e</dt>
+      <dd>A bare rating letter is a shortcut for <code>rating:safe</code> / <code>rating:questionable</code> / <code>rating:explicit</code>.</dd>
+
+      <dt>rating:questionable</dt>
+      <dd>Search for posts that are rated questionable (also <code>rating:q</code>, <code>rating:s</code>, <code>rating:e</code>, or the full words).</dd>
+
+      <dt>-rating:questionable</dt>
+      <dd>Search for posts that are not rated questionable.</dd>
+
+      <dt>user:bob</dt>
+      <dd>Search for posts uploaded by the user Bob (<code>creator:bob</code> works too).</dd>
+
+      <dt>vote:3:bob</dt>
+      <dd>Search for posts that Bob gave a specific star to. Ranges work like the id syntax: <code>vote:>=2:bob</code>, <code>vote:1..3:bob</code>, <code>vote:1,2:bob</code>.</dd>
+
+      <dt>-vote:bob</dt>
+      <dd>Search for posts that Bob has <em>not</em> voted on.</dd>
+
+      <dt>fav:bob</dt>
+      <dd>Search for Bob's favorites (his 3-star votes).</dd>
+
+      <dt>sub:alice:name</dt>
+      <dd>Search for the posts matching Alice's saved tag subscription "name".</dd>
+
+      <dt>md5:foo</dt>
+      <dd>Search for posts with the MD5 hash foo.</dd>
+
+      <dt>source:http://site.com</dt>
+      <dd>Search for posts with a source that starts with http://site.com.</dd>
+
+      <dt>id:100</dt>
+      <dd>Search for posts with an ID number of 100.</dd>
+
+      <dt>id:100..</dt>
+      <dd>Search for posts with an ID number of 100 or greater.</dd>
+
+      <dt>id:&gt;=100</dt>
+      <dd>Same as above.</dd>
+
+      <dt>id:&gt;100</dt>
+      <dd>Search for posts with an ID number greater than 100.</dd>
+
+      <dt>id:..100</dt>
+      <dd>Search for posts with an ID number of 100 or less.</dd>
+
+      <dt>id:&lt;=100</dt>
+      <dd>Same as above.</dd>
+
+      <dt>id:&lt;100</dt>
+      <dd>Search for posts with an ID number less than 100.</dd>
+
+      <dt>id:100..200</dt>
+      <dd>Search for posts with an ID number between 100 and 200.</dd>
+
+      <dt>width:100</dt>
+      <dd>Search for posts with a width of 100 pixels (uses the same range syntax as id search). <code>height:</code>, <code>file_size:</code>, <code>score:</code>, <code>pixels:</code>, and <code>mpixels:</code> (megapixels, decimal) work the same way, as does <code>date:2024-01-01</code> for upload date.</dd>
+
+      <dt>ratio:16:9</dt>
+      <dd>Search for posts with an aspect ratio of approximately 16:9 (range syntax also accepted).</dd>
+
+      <dt>status:active</dt>
+      <dd>Filter by status: <code>active</code>, <code>pending</code> (held), or <code>deleted</code>.</dd>
+
+      <dt>deleted:true</dt>
+      <dd>Search deleted posts (<code>deleted:all</code> lifts the deleted filter without requiring them).</dd>
+
+      <dt>shown:true</dt>
+      <dd>Only posts shown in the index; <code>shown:only</code> / <code>shown:false</code> — only posts hidden from the index; <code>shown:all</code> — no visibility filter at all.</dd>
+
+      <dt>holds:only</dt>
+      <dd>Only held (pending) posts; <code>holds:all</code> — held and released; <code>holds:false</code> — released only. <code>pending:only|all|false</code> is a synonym.</dd>
+
+      <dt>unlocked:rating</dt>
+      <dd>Only posts whose rating is not locked.</dd>
+
+      <dt>parent:1234</dt>
+      <dd>Search for posts that have 1234 as a parent (and includes post 1234 itself).</dd>
+
+      <dt>parent:none</dt>
+      <dd>Search for posts that have no parent.</dd>
+
+      <dt>ext:jpg</dt>
+      <dd>Filter by file extension; a comma-separated list (<code>ext:jpg,png</code>) matches any of them.</dd>
+
+      <dt>pool:maria-sama_ga_miteru</dt>
+      <dd>Search for posts in the pool with that (partial) name. <code>pool:10</code> matches pool #10, <code>pool:*</code> matches any post in an active pool, and <code>-pool:…</code> removes them.</dd>
+
+      <dt>order:id</dt>
+      <dd>Order search results in ascending order based on post ID. Also: <code>id_desc</code>, <code>score</code>, <code>score_asc</code>, <code>mpixels</code>, <code>mpixels_asc</code>, <code>height</code>, <code>width</code>, <code>file_size</code>, <code>created</code>, <code>landscape</code>, <code>portrait</code>, <code>random</code>.</dd>
+
+      <dt>order:vote</dt>
+      <dd>Order by when the post was voted (only valid when doing a <code>vote:</code> search; otherwise ignored).</dd>
+
+      <dt>order:fav</dt>
+      <dd>Order by when the favorite was added (only valid when doing a <code>fav:</code> search; otherwise ignored).</dd>
+
+      <dt>limit:50</dt>
+      <dd>Limit the result set to the first N posts (1..1000).</dd>
+
+      <dt class="bad">gun* dress</dt>
+      <dd>Pattern searches do not work well with other tags.</dd>
+
+      <dt class="bad">~gun dress</dt>
+      <dd>Or searches do not work well with other tags.</dd>
+
+      <dt class="bad">rating:questionable rating:safe</dt>
+      <dd>In general, combining the same metatags (the ones that have colons in them) will not work.</dd>
+
+      <dt>rating:questionable score:100.. id:..1000</dt>
+      <dd>You can combine different metatags, however.</dd>
+    </dl>
+  </div>
+
+  <div class="section">
+    <h4>Tagging</h4>
+    <p>On the <a href="/upload/">upload</a> page and in the post edit form, the tag field accepts regular tags plus these metatags. Metatags are applied and then discarded — they are not stored as tags.</p>
+    <dl>
+      <dt>tag1 tag2</dt>
+      <dd>Tags a post with tag1 and tag2. Replace spaces in tag names with underscores.</dd>
+
+      <dt>general:food</dt>
+      <dd>Prefix a tag with <code>general:</code> to remove any type. The prefix is dropped when the tag is saved.</dd>
+
+      <dt>artist:wakatsuki_sana</dt>
+      <dd>Prefix a tag with <code>artist:</code> (or <code>art:</code>) to type it as an artist.</dd>
+
+      <dt>character:gasai_yuno</dt>
+      <dd>Prefix a tag with <code>character:</code> (or <code>char:</code>) to type it as a character.</dd>
+
+      <dt>copyright:mirai_nikki</dt>
+      <dd>Prefix a tag with <code>copyright:</code> (or <code>copy:</code>) to type it as a copyright. Copyright tags include things like anime, manga, games, novels, or original doujinshi works.</dd>
+
+      <dt>circle:skytank</dt>
+      <dd>Prefix a tag with <code>circle:</code> to type it as a circle (artist group).</dd>
+
+      <dt>faults:cropped</dt>
+      <dd>Prefix a tag with <code>faults:</code> to type it as a fault (cropped, bad_scan, …).</dd>
+
+      <dt>ambiguous:sakura</dt>
+      <dd>Prefix a tag with <code>ambiguous:</code> (or <code>amb:</code>) to make it ambiguous. Ambiguous tags are indicated as such to users, who are pointed to the wiki for disambiguation.</dd>
+
+      <dt>hold</dt>
+      <dd>Keeps the post held (pending). On upload this is the default for Member accounts anyway; janitors and higher can set it on other posts via edit.</dd>
+
+      <dt>unhold</dt>
+      <dd>Releases a held post (janitors and higher only; a no-op on your own new upload).</dd>
+
+      <dt>show / hide</dt>
+      <dd>Shows or hides the post in the main index without changing its status.</dd>
+
+      <dt>+flag</dt>
+      <dd>Flags an active post for deletion (it becomes <code>flagged</code>).</dd>
+
+      <dt>source:http://site.com/page</dt>
+      <dd>Sets the post's source URL. The metatag is discarded afterwards.</dd>
+
+      <dt>rating:questionable</dt>
+      <dd>Rates a post as questionable (<code>rating:s</code> / <code>rating:e</code> too, or a bare <code>s</code>/<code>q</code>/<code>e</code>). Rating-locked posts can only be re-rated by their creator or a mod.</dd>
+
+      <dt>parent:1234</dt>
+      <dd>Sets the post's parent id to 1234 (the post must be active or pending). <code>parent:none</code> clears it; a self-parent clears it too. Discarded after application.</dd>
+
+      <dt>child:1234</dt>
+      <dd>Makes post 1234 a child of <em>this</em> post (sets 1234's parent to the current post). Discarded after application.</dd>
+
+      <dt>pool:maria-sama_ga_miteru_manga</dt>
+      <dd>Adds the post to the "Maria-sama ga Miteru Manga" pool. Discarded after the post is added. Replace spaces with underscores. <code>pool:10</code> adds to pool #10 and <code>-pool:10</code> removes from it.</dd>
+    </dl>
+    <p>If you save an upload with an empty tag list, the post is tagged <code>tagme</code> instead, so it can be found and fixed later.</p>
+  </div>
+
+  <div class="section">
+    <h4>Comments &amp; Forum</h4>
+    <p>Comments and forum posts use <a href="/help/dtext">DText</a>:</p>
+    <dl>
+      <dt>post #1000</dt>
+      <dd>Creates a link to post #1000.</dd>
+
+      <dt>comment #1000</dt>
+      <dd>Creates a link to comment #1000.</dd>
+
+      <dt>forum #1000</dt>
+      <dd>Creates a link to forum post #1000.</dd>
+
+      <dt>pool #1000</dt>
+      <dd>Creates a link to pool #1000.</dd>
+
+      <dt>[spoiler]spoiler text[/spoiler]</dt>
+      <dd>Marks "spoiler text" as a spoiler.</dd>
+
+      <dt>[[link to this page]]</dt>
+      <dd>Creates an internal link to the wiki page with title "link to this page".</dd>
+
+      <dt>[[my wiki page|click this]]</dt>
+      <dd>Creates an internal link to the wiki page with title "my wiki page", using "click this" for the link text.</dd>
+
+      <dt>{% verbatim %}{{touhou monochrome}}{% endverbatim %}</dt>
+      <dd>Creates a link to a post search for the given tags.</dd>
+    </dl>
+  </div>
+
+  <div class="section">
+    <h4>Notes</h4>
+    <dl>
+      <dt>&lt;tn&gt;translation note&lt;/tn&gt;</dt>
+      <dd>Styles "translation note" as a translation note.</dd>
+    </dl>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{# PostHelper#print_preview — one grid cell: 150x150 thumb + directlink bar. The bar carries Moebooru's six status icons (ddl*.gif + post-star-*.gif) toggled by the li state classes; on the image-search page ``similarity`` carries the calibrated match percentage (float, Danbooru power curve) or "Original" for the source cell, rendered in the similar-text span ahead of directlink-info (Moebooru similar markup). With ``blacklisting`` (Moebooru :blacklisting => true) the li starts .javascript-hide and carries its match tags for the client-side blacklist JS. #}
+{% load booru_extras %}
+{% load static %}
+<li style="width: 160px;" id="p{{ p.id }}" data-post-id="{{ p.id }}"
+    class="{% if blacklisting %}javascript-hide {% endif %}creator-id-{{ p.creator_id|default:0 }} {% if p.status == 'deleted' %}deleted {% endif %}{% if p.status == 'flagged' %}flagged {% endif %}{% if p.has_children %}has-children {% endif %}{% if p.parent_id %}has-parent {% endif %}{% if p.is_pending %}pending {% endif %}{% if similarity == "Original" %}similar-original {% elif similarity is not None %}{% if similarity >= sim_dup %}similar-duplicate {% elif similarity >= sim_high %}similar-match {% endif %}{% endif %}{% if p.file_ext == "mp4" or p.file_ext == "webm" %}is-video{% endif %}"{% if blacklisting %} data-tags="{{ p.cached_tags }} rating:{{ p.rating }} status:{{ p.status }}"{% endif %}>
+  <div class="inner" style="width: 150px; height: 150px;">
+    <a class="thumb" href="/post/{{ p.id }}/">
+      {% if p.status == 'deleted' %}
+      <span class="deleted-thumb">Deleted</span>
+      {% else %}
+      <img src="{{ p.preview_url }}" class="preview"
+           width="{{ p.preview_width }}" height="{{ p.preview_height }}"
+           alt="{{ p.cached_tags }}"
+           title="Rating: {{ p.rating|pretty_rating }} Score: {{ p.score }} Tags: {{ p.cached_tags }} User: {{ p.creator.username|default:'Anonymous' }}"
+           loading="lazy" decoding="async">
+      {% endif %}<span class="plid" style="display: none;">#pl /post/{{ p.id }}/</span>
+    </a>
+    {% if p.status != 'deleted' and p.file_ext == "mp4" or p.status != 'deleted' and p.file_ext == "webm" %}
+    <span class="video-badge" title="Video">&#9654;</span>
+    {% endif %}
+  </div>
+  {% if p.status != 'deleted' %}
+  <a class="directlink {% if p.width > 1500 or p.height > 1500 %}largeimg{% else %}smallimg{% endif %}{% if similarity is not None %} similar similar-directlink{% endif %}" href="{{ p.file_url }}">
+    {% if similarity == "Original" %}<span class="similar-text"><span class="similarity similar-original" title="Source image">Image</span></span>
+    {% elif similarity is not None %}<span class="similar-text"><span class="similarity" title="Similarity">{{ similarity|floatformat:0 }}%</span></span>{% endif %}
+    <span class="directlink-info">
+      <img class="directlink-icon directlink-icon-large" src="{% static 'booru_ui/images/ddl_large.gif' %}" alt="">
+      <img class="directlink-icon directlink-icon-small" src="{% static 'booru_ui/images/ddl.gif' %}" alt="">
+      <img class="parent-display" src="{% static 'booru_ui/images/post-star-parent.gif' %}" alt="">
+      <img class="child-display" src="{% static 'booru_ui/images/post-star-child.gif' %}" alt="">
+      <img class="flagged-display" src="{% static 'booru_ui/images/post-star-flagged.gif' %}" alt="">
+      <img class="pending-display" src="{% static 'booru_ui/images/post-star-pending.gif' %}" alt="">
+    </span>
+    <span class="directlink-res">{{ p.width }} x {{ p.height }}</span>
+  </a>
+  {% endif %}
+</li>

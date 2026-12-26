@@ -1,0 +1,26 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: wiki{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Wiki</h1>
+  <p>youjo uses <a href="/help/dtext">DText</a> for all wiki formatting.</p>
+  <p>To create an internal wiki link, wrap the title in two sets of square brackets: <code>[[Like this]]</code> (or <code>[[Like this|click this]]</code> to customize the link text). The <code>?</code> link next to any tag on a post opens (or creates) its wiki page.</p>
+
+  <div class="section">
+    <h4>Search</h4>
+    <p>By default, searching the wiki matches both the title and the body. To search the title only, prefix your query with <code>title:</code> — for example, <code>title:tag group</code>.</p>
+    <p>Every edit is versioned: each page has a <a href="/wiki/history/">history</a>, pages can be diffed, reverted, and (by mods) locked. Recent edits are listed at <a href="/wiki/recent_changes/">recent changes</a>, filterable by user.</p>
+  </div>
+
+  <div class="section">
+    <h4>Style Guideline</h4>
+    <p>The youjo wiki has no specific style guide, but here's some general advice for creating wiki pages for tags:</p>
+    <ul>
+      <li>Use h4 for all headers, h6 for subheaders.</li>
+      <li>Bundle any relevant links at the end under a <strong>See also</strong> section.</li>
+      <li>For artists, include the artist's home page under the <strong>See also</strong> section.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

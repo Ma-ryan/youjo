@@ -1,0 +1,132 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}{{ pretty_title }}{% endblock %}
+{% block subnavbar %}
+{% if artist %}
+{% if is_member %}<li><a href="/artist/{{ artist.id }}/edit/">Edit Artist</a></li>{% endif %}
+{% if is_privileged %}<li><a href="/artist/{{ artist.id }}/delete/">Delete Artist</a></li>{% endif %}
+{% if is_member and not artist.alias %}<li><a href="/artist/new/?alias_of={{ artist.id }}">Alias Artist</a></li>{% endif %}
+{% elif artist_is_artist_type %}
+<li><a href="/artist/new/?name={{ title|urlencode }}">Create Artist</a></li>
+{% endif %}
+{% include "booru_ui/_wiki_footer.html" %}
+{% endblock %}
+{% block content %}
+<div class="wiki" id="wiki-show">
+  <h2 class="title">
+    {% if tag %}{{ tag.tag_type|tag_type_name|capfirst }}:{% endif %}
+    {% if display %}
+      {{ display.pretty_title }}{% if not display.is_last %} <span class="old-version">(Version {{ display.version }})</span>{% endif %}
+    {% else %}
+      {{ pretty_title }}
+    {% endif %}
+  </h2>
+
+  {% if not display and not artist %}
+  <p>No page currently exists.</p>
+  {% endif %}
+
+  {% if display %}
+  <div id="wiki-body">
+    {# Moebooru: format_inlines(format_text(@page.body), 1) #}
+    {{ display.body|dtext:1 }}
+  </div>
+  {% endif %}
+
+  {% if artist %}
+  <div style="clear: both;">
+    <table class="form artist-info" style="margin-bottom: 1em;">
+      <tbody>
+        {% for line in artist.urls.splitlines %}{% if line.strip %}
+        <tr>
+          <th>URL</th>
+          <td>
+            {% with safe_url=line|safe_http_url %}{% if safe_url %}<a href="{{ safe_url }}">{{ safe_url }}</a>{% else %}{{ line|trim }}{% endif %}{% endwith %}
+            {% if is_mod %}(<a href="/tag/mass_edit/?start=-{{ artist.name|urlencode }}%20source:{{ line|trim|urlencode }}&amp;result={{ artist.name|urlencode }}">mass edit</a>){% endif %}
+          </td>
+        </tr>
+        {% endif %}{% endfor %}
+        {% if artist.alias %}
+        <tr>
+          <th>Alias for</th>
+          <td><a href="/artist/{{ artist.alias.id }}/">{{ artist.alias.name }}</a></td>
+        </tr>
+        {% endif %}
+        <tr>
+          <th>Aliases</th>
+          <td>
+            {% for a in artist.aliases.all %}<a href="/artist/{{ a.id }}/">{{ a.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
+          </td>
+        </tr>
+        {% if artist.group %}
+        <tr>
+          <th>Member of</th>
+          <td><a href="/artist/{{ artist.group.id }}/">{{ artist.group.name }}</a></td>
+        </tr>
+        {% endif %}
+        <tr>
+          <th>Members</th>
+          <td>
+            {% for m in artist.members.all %}<a href="/artist/{{ m.id }}/">{{ m.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if posts %}
+  <ul id="post-list-posts" style="margin-top: 1em; margin-bottom: 1em; display: block; clear: both;">
+    {% for p in posts %}
+    {% include "booru_ui/_post_item.html" %}
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if display %}
+  <div id="wiki-byline" style="clear: both;">
+    Updated by {% if display.user %}<a href="/user/{{ display.user.username }}/">{{ display.user.username }}</a>{% else %}Anonymous{% endif %} {{ display.updated_at|timeago }}
+  </div>
+  {% endif %}
+</div>
+
+<div class="footer" style="clear: both;">
+  {% if not display %}
+  <a href="/?tags={{ title|urlencode }}">View Posts</a> |
+  <a href="/wiki/new/?title={{ title|urlencode }}">Edit</a>
+  {% else %}
+  {% if not display.is_first %}<a href="/wiki/show/?title={{ display.title|urlencode }}&version={{ display.version|add:'-1' }}">&laquo;&laquo;</a> {% endif %}
+  <a href="/?tags={{ display.title|urlencode }}">View posts</a>
+  | <a href="/wiki/history/?title={{ display.title|urlencode }}">History</a>
+  {% if not display.is_locked %}
+  | <a href="/wiki/edit/?title={{ display.title|urlencode }}&version={{ display.version }}">Edit</a>
+  {% endif %}
+  {% if display.is_locked %}
+  {% if is_mod %}
+  | <form method="post" action="/wiki/unlock/" class="inline-form"><input type="hidden" name="title" value="{{ display.title }}">{% csrf_token %}<button type="submit" class="link-button">Unlock</button></form>
+  {% endif %}
+  {% else %}
+  {% if is_member %}
+  | <form method="post" action="/wiki/revert/" class="inline-form"
+          onsubmit="return confirm('Are you sure you want to revert to this page?');">
+    <input type="hidden" name="title" value="{{ display.title }}">
+    <input type="hidden" name="version" value="{{ display.version }}">
+    {% csrf_token %}<button type="submit" class="link-button">Revert</button>
+  </form>
+  {% endif %}
+  {% if is_mod %}
+  | <form method="post" action="/wiki/delete/" class="inline-form"
+          onsubmit="return confirm('Are you sure you want to delete this page (and all versions)?');">
+    <input type="hidden" name="title" value="{{ display.title }}">{% csrf_token %}<button type="submit" class="link-button">Delete</button>
+  </form>
+  | <form method="post" action="/wiki/lock/" class="inline-form">
+    <input type="hidden" name="title" value="{{ display.title }}">{% csrf_token %}<button type="submit" class="link-button">Lock</button>
+  </form>
+  | <a href="/wiki/rename/?title={{ display.title|urlencode }}">Rename</a>
+  {% endif %}
+  {% endif %}
+  {% if not display.is_last %} <a href="/wiki/show/?title={{ display.title|urlencode }}&version={{ display.version|add:'1' }}">&raquo;&raquo;</a>{% endif %}
+  {% endif %}
+  <br>
+</div>
+{% endblock %}

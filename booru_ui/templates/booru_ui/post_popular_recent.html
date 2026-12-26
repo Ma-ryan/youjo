@@ -1,0 +1,17 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}Exploring {{ period_name }}{% endblock %}
+{% block content %}
+<div id="post-popular">
+  <h3>
+    {% for choice in period_choices %}
+    {% if choice == period %}{{ period_name|capfirst }}{% else %}<a href="/post/popular_recent/?period={{ choice }}">{{ choice }}</a>{% endif %}
+    {% endfor %}
+  </h3>
+
+  {% include "booru_ui/_popular_grid.html" %}
+</div>
+{% endblock %}
+
+{% block subnavbar %}
+{% include "booru_ui/_popular_subnavbar.html" %}
+{% endblock %}

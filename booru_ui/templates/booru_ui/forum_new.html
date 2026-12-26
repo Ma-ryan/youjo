@@ -1,0 +1,48 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}new forum topic{% endblock %}
+{% block subnavbar %}
+<li><a href="/forum/">List</a></li>
+<li><a href="/help/forum">Help</a></li>
+{% endblock %}
+{% block content %}
+<div id="forum-new">
+  <div class="sidebar">
+    {% include "booru_ui/_search.html" %}
+    {% include "booru_ui/_tags.html" %}
+  </div>
+  <div class="content">
+    <h3>New Topic</h3>
+    {% if error %}<div class="status-notice">{{ error }}</div>{% endif %}
+
+    <div id="forum-preview" class="response-list" style="display: none; margin: 1em 0;"></div>
+
+    <form method="post" action="/forum/new/" class="forum-post-form">
+      {% csrf_token %}
+      <table class="form">
+        <tr>
+          <th><label for="forum_post_title">Title</label></th>
+          <td><input type="text" name="forum_post[title]" id="forum_post_title" value="{{ title }}" size="60"></td>
+        </tr>
+        <tr>
+          <td colspan="2"><textarea name="forum_post[body]" id="forum_post_body" rows="20" cols="80">{{ body }}</textarea></td>
+        </tr>
+        <tr>
+          <td colspan="2">
+            <button type="submit">Post</button>
+            <button type="button" class="js-forum-preview">Preview</button>
+          </td>
+        </tr>
+      </table>
+    </form>
+
+    <p class="forum-type-links">
+      Need to request a tag change?
+      <a href="/forum/new/?type=alias">Tag Alias</a> or
+      <a href="/forum/new/?type=impl">Tag Implication</a> template.
+    </p>
+
+    {% include "booru_ui/_dtext_reference.html" %}
+  </div>
+</div>
+{% endblock %}

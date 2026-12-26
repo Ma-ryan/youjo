@@ -1,0 +1,22 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}wiki diff{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_wiki_footer.html" %}{% endblock %}
+{% block content %}
+<div class="sidebar">
+  {% include "booru_ui/_wiki_sidebar.html" %}
+</div>
+<div class="content wiki" id="wiki-diff">
+  <h2 class="title">{{ page.pretty_title }}</h2>
+  <p>
+    Comparing versions
+    <a href="/wiki/show/?title={{ title|urlencode }}&amp;version={{ old.version }}">{{ old.version }}</a>
+    and
+    <a href="/wiki/show/?title={{ title|urlencode }}&amp;version={{ new.version }}">{{ new.version }}</a>.
+  </p>
+  <p><em>Legend:</em> <del>old text</del> <ins>new text</ins></p>
+  <div id="wiki-diff-body">
+    {{ diff_html }}
+  </div>
+</div>
+{% endblock %}

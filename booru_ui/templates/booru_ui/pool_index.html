@@ -1,0 +1,53 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}{% if query %}pools: {{ query }}{% else %}pools{% endif %}{% endblock %}
+{% block subnavbar %}
+<li><a href="/pool/">List</a></li>
+<li><a href="/pool/new/">New</a></li>
+<li><a href="/help/pools">Help</a></li>
+{% endblock %}
+{% block content %}
+<div id="pool-index">
+  <div style="margin-bottom: 2em;">
+    <form action="/pool/" method="get">
+      {% if order and order != "date" %}<input type="hidden" name="order" value="{{ order }}">{% endif %}
+      <input type="text" name="query" value="{{ query }}" size="40">
+      <button type="submit">Search</button>
+    </form>
+  </div>
+
+  <table class="highlightable" id="pool-index-table" style="width: 100%;">
+    <thead>
+      <tr>
+        <th style="width: 60%;">Name</th>
+        <th>Creator</th>
+        <th>Posts</th>
+        <th>Created</th>
+        <th>Updated</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in pools %}
+      <tr class="{% cycle 'even' 'odd' %}" id="p{{ p.id }}">
+        <td><a href="/pool/{{ p.id }}/">{{ p.pretty_name }}</a></td>
+        <td>{{ p.creator.username }}</td>
+        <td>{{ p.post_count }}</td>
+        <td title="{{ p.created_at|moebooru_time }}">{{ p.created_at|timeago }}</td>
+        <td title="{{ p.updated_at|moebooru_time }}">{{ p.updated_at|timeago }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5">No pools found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {# Moebooru pool/index.html.erb hover-thumb: no fixed dimensions; the JS sizes it to the sample post's actual preview dims on hover. #}
+  <img id="hover-thumb" alt=""
+       style="position: absolute; display: none; border: 2px solid #000; right: 42%; z-index: 50;">
+  <script type="text/javascript">
+    var POOL_SAMPLES = {{ samples_json|safe }};
+  </script>
+
+  {% include "booru_ui/_paginator.html" %}
+</div>
+{% endblock %}

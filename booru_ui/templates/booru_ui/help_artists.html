@@ -1,0 +1,44 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: artists{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help" id="help-artists">
+  <div class="sidebar">
+    {% include "booru_ui/_search.html" %}
+    {% include "booru_ui/_tags.html" %}
+  </div>
+  <div class="content">
+    <h1>Help: Artists</h1>
+
+    <div class="section">
+      <h4>What are artists?</h4>
+      <p>Artists represent the people who created a piece of art. Tags still describe artists on posts, but a tag can't carry a URL or be organized. Artists are first-class registry entries: each has a name (matching an artist tag), URLs, notes (its wiki page), and optional aliases and group members.</p>
+    </div>
+
+    <div class="section">
+      <h4>How do I search for artists?</h4>
+      <p>Start at the <a href="/artist/">index</a>. The name box matches artists whose name <em>starts with</em> your query (case-insensitive). The URL box finds artists whose URL list contains the query — handy when you know the artist's homepage but not their name.</p>
+    </div>
+
+    <div class="section">
+      <h4>How do I create an artist?</h4>
+      <p><a href="/artist/new/">Go here</a>. <strong>Name</strong> should match the artist tag used on posts. <strong>Aliases</strong> is a comma-separated list of names (e.g. a Japanese name) that alias this artist. <strong>Members</strong> lists group members — for a doujin circle, the individual artists in it. <strong>URLs</strong> are the artist's pages, one per line. <strong>Notes</strong> are saved to the artist's wiki page and support <a href="/help/">wiki formatting</a>.</p>
+    </div>
+
+    <div class="section">
+      <h4>What are aliases and groups?</h4>
+      <p>An <strong>alias</strong> points at one reference artist — searching either name should find the same artist, typically one whose name is the post tag. An <strong>alias</strong> artist's own page is the reference artist's wiki page; the index marks it with an arrow (name &rarr; reference). A <strong>group</strong> (circle) can list its <strong>members</strong>; the index marks members with brackets (name [group]).</p>
+    </div>
+
+    <div class="section">
+      <h4>Are artists tied to posts or tags?</h4>
+      <p>Only by name. Creating an artist does not create a tag, and creating an artist tag does not create an artist. If an artist has no matching tag, its posts list is empty. The artist registry is deliberately separate from the tag/post data, which keeps aliasing and grouping flexible.</p>
+    </div>
+
+    <div class="section">
+      <h4>Permissions</h4>
+      <p>Anyone can browse. Members can add and edit artists; deleting requires a privileged account.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

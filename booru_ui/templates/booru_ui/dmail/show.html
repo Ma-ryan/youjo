@@ -1,0 +1,33 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}dmail {{ dmail.id }}{% endblock %}
+{% block content %}
+<div id="mail-show" class="mail">
+  {% if has_previous %}
+  <div id="previous-messages" style="display: none;">
+    {% for msg in previous %}
+    {% include "booru_ui/dmail/_message.html" with message=msg %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% include "booru_ui/dmail/_message.html" with message=dmail %}
+
+  {% if is_recipient %}
+  <div style="display: none;" id="response">
+    {% include "booru_ui/dmail/_compose.html" with to_name=dmail.sender.username parent_id=reply_parent %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block subnavbar %}
+<li><a href="/dmail/inbox/">Inbox</a></li>
+<li><a href="/dmail/compose/">Compose</a></li>
+<li><a href="/dmail/mark_all_read/">Mark all read</a></li>
+{% if has_previous %}
+<li><a href="#" class="js-dmail--expand">Show conversation</a></li>
+{% endif %}
+{% if is_recipient %}
+<li><a href="#" class="js-dmail--respond" data-dmail-name="{{ dmail.sender.username }}" data-dmail-title="{{ dmail.title }}" data-dmail-body="{{ dmail.body }}">Respond</a></li>
+{% endif %}
+{% endblock %}

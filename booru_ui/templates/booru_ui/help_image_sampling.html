@@ -1,0 +1,18 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: image sampling{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Image Sampling</h1>
+
+  <div class="section">
+    <p>While high-resolution images are nice for archival purposes, beyond a certain resolution they become impractical to view and time consuming to download.</p>
+    <p>youjo stores the original, unresized image for every upload, and additionally generates two smaller WebP renditions:</p>
+    <ul>
+      <li>a <strong>sample</strong> — the image scaled down to at most 1280&nbsp;px on its longest side (only when the original is larger). The post page shows the sample when one exists, with a <strong>View larger version</strong> link back to the original.</li>
+      <li>a <strong>preview</strong> — the 150&nbsp;px thumbnail used in the main listing and on profiles.</li>
+    </ul>
+    <p>The sample is what your <a href="/help/users#avatar">avatar</a> is cropped from.</p>
+  </div>
+</div>
+{% endblock %}

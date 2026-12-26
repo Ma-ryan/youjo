@@ -1,0 +1,17 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}notes{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_note_footer.html" %}{% endblock %}
+{% block content %}
+{# Moebooru note/index.html.erb: no sidebar, no heading — post list + paginator inside #note-list. #}
+<div id="note-list">
+  <div>
+    <ul id="post-list-posts">
+      {% for p in posts %}
+      {% include "booru_ui/_post_item.html" with blacklisting=True %}
+      {% endfor %}
+    </ul>
+    {% if not posts %}<p>Nobody here but us chickens!</p>{% endif %}
+  </div>
+  {% include "booru_ui/_paginator.html" %}
+</div>
+{% endblock %}

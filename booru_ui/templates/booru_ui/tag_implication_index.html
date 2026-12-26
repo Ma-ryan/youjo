@@ -1,0 +1,103 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}tag implications{% endblock %}
+{% block subnavbar %}
+<li><a href="/tag/">List</a></li>
+<li><a href="/tag/popular_by_day/">Popular</a></li>
+<li><a href="/tag/alias/">Aliases</a></li>
+<li><a href="/tag/implication/">Implications</a></li>
+{% if is_mod %}<li><a href="/tag/mass_edit/">Mass Edit</a></li>{% endif %}
+<li><a href="/tag/edit/">Edit</a></li>
+<li><a href="/help/implication">Help</a></li>
+{% endblock %}
+{% block content %}
+{# Moebooru tag_implication/index.html.erb — no sidebar, no page heading. #}
+<div id="tag-implications">
+    <form class="rule-search" action="/tag/implication/" method="get">
+      <input type="text" name="query" value="{{ query }}" placeholder="search implications" autocomplete="off">
+      <button type="submit">Search</button>
+      <button type="submit" formaction="/tag/alias/">Search aliases</button>
+    </form>
+
+    {# one form serves both actions: the buttons carry explicit formactions (Moebooru's commit-multiplexed update) #}
+    <form method="post" action="/tag/implication/delete/">
+      {% csrf_token %}
+      <table width="100%" class="rule-table highlightable">
+        <thead>
+          <tr>
+            <th width="1%"></th>
+            <th width="22%">Predicate</th>
+            <th width="22%">Consequent</th>
+            <th width="55%">Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for i in implications %}
+          <tr class="{% if forloop.counter|divisibleby:2 %}even{% else %}odd{% endif %}{% if i.is_pending %} pending-tag{% endif %}">
+            <td>
+              <input type="checkbox" name="ids" value="{{ i.id }}"{% if i.is_pending %} class="pending-target"{% endif %}>
+            </td>
+            <td>
+              <a href="/?tags={{ i.predicate|urlencode }}">{{ i.predicate }}</a>
+              <span class="tag-count">({{ tag_counts|dictget:i.predicate }})</span>
+              {% if i.is_pending %}<span class="pending-marker" title="pending approval">[pending]</span>{% endif %}
+            </td>
+            <td>
+              <a href="/?tags={{ i.consequent|urlencode }}">{{ i.consequent }}</a>
+              <span class="tag-count">({{ tag_counts|dictget:i.consequent }})</span>
+            </td>
+            <td>
+              {{ i.reason }}
+              {% if i.creator %}<span class="byline">by <a href="/user/{{ i.creator.username }}/">{{ i.creator.username }}</a> {{ i.created_at|timeago }}</span>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4">No tag implications{% if query %} match your query{% endif %}.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="rule-actions">
+        {% if is_mod %}
+        <button type="button" class="js-check-pending">Select pending</button>
+        <button type="submit" formaction="/tag/implication/approve/">Approve</button>
+        {% endif %}
+        {% if is_logged_in %}
+        <button type="button" class="js-rule-delete-toggle">Delete</button>
+        <button type="button" class="js-rule-add-toggle">Add</button>
+        {% endif %}
+      </div>
+      <div id="reason-box" style="display: none; margin-top: 1em;">
+        <strong>Reason:</strong>
+        <input type="text" name="reason" size="40">
+        <button type="submit">Delete</button>
+      </div>
+    </form>
+
+    <div id="add-box" style="display: none; margin-top: 1em;">
+      <form method="post" action="/tag/implication/create/">
+        <h4>Add new implication</h4>
+        <p>Posts tagged with the predicate tag will also be tagged with the consequent tag (transitively).</p>
+        {% csrf_token %}
+        <table class="form">
+          <tr>
+            <th><label for="tag_implication_predicate">Predicate</label></th>
+            <td><input type="text" name="tag_implication[predicate]" id="tag_implication_predicate" size="40"></td>
+          </tr>
+          <tr>
+            <th><label for="tag_implication_consequent">Implies</label></th>
+            <td><input type="text" name="tag_implication[consequent]" id="tag_implication_consequent" size="40"></td>
+          </tr>
+          <tr>
+            <th><label for="tag_implication_reason">Reason</label></th>
+            <td><textarea name="tag_implication[reason]" id="tag_implication_reason" cols="40" rows="2"></textarea></td>
+          </tr>
+          <tr>
+            <td colspan="2"><button type="submit">Add</button></td>
+          </tr>
+        </table>
+      </form>
+    </div>
+
+    {% include "booru_ui/_paginator.html" %}
+</div>
+{% endblock %}

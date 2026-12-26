@@ -1,0 +1,25 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: about{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: About</h1>
+
+  <div class="section">
+    <p>youjo is a web application that lets you upload, share, and tag images. It is a port of the Moebooru engine (the software behind yande.re) to Python: Django on PostgreSQL, with the same query syntax and feature set where noted on these pages.</p>
+    <p>It is designed to be of maximum utility to seasoned imageboard hunters. Some of its features include:</p>
+    <ul>
+      <li>Posts never expire</li>
+      <li><a href="/help/tags">Tag</a> and <a href="/help/comments">comment</a> on posts</li>
+      <li>Search by tag via intersection, union, negation, or wildcard, plus <a href="/help/cheatsheet">metatags</a> for width, height, score, uploader, date, votes, and more</li>
+      <li>Integrated <a href="/help/wiki">wiki</a></li>
+      <li>Annotate images with <a href="/help/notes">notes</a> (translations)</li>
+      <li>Duplicate post detection (via MD5 hashes)</li>
+      <li>Group posts into ordered <a href="/help/pools">pools</a></li>
+      <li>An <a href="/help/artists">artist registry</a> with notes and aliases</li>
+      <li>User avatars, <a href="/help/favorites">favorites</a>, user records (reputation marks), and <a href="/help/dmail">dmail</a> (direct messages)</li>
+      <li>A Moebooru-compatible JSON <a href="/help/api">API</a></li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

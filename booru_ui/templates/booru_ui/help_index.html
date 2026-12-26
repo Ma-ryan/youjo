@@ -1,0 +1,39 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help</h1>
+
+  <div class="section">
+    <p>youjo is a Moebooru-compatible imageboard (Django on PostgreSQL): the same post/tag/vote/pool/wiki feature set and the same search syntax as yande.re. These pages describe how <em>this</em> site works — Moebooru's own help pages are outdated for youjo, so don't rely on them.</p>
+  </div>
+
+  <ul class="link-page">
+    <li><a href="/help/about">About youjo</a></li>
+    <li><a href="/help/faq">Frequently asked questions</a></li>
+    <li><a href="/help/start">Getting started</a></li>
+    <li><a href="/help/users">Accounts</a></li>
+    <li><a href="/help/posts">Posts</a></li>
+    <li><a href="/help/tags">Tags</a></li>
+    <li><a href="/help/alias">Tag aliases</a></li>
+    <li><a href="/help/implication">Tag implications</a></li>
+    <li><a href="/help/ratings">Ratings</a></li>
+    <li><a href="/help/voting">Voting</a></li>
+    <li><a href="/help/favorites">Favorites</a></li>
+    <li><a href="/help/comments">Comments</a></li>
+    <li><a href="/help/dmail">Dmail</a></li>
+    <li><a href="/help/dtext">DText</a></li>
+    <li><a href="/help/notes">Notes</a></li>
+    <li><a href="/help/pools">Pools</a></li>
+    <li><a href="/help/post_relationships">Post relationships</a></li>
+    <li><a href="/help/image_sampling">Image sampling</a></li>
+    <li><a href="/help/forum">Forum</a></li>
+    <li><a href="/help/wiki">Wiki</a></li>
+    <li><a href="/help/artists">Artists</a></li>
+    <li><a href="/help/bookmarklet">Bookmarklet</a></li>
+    <li><a href="/help/cheatsheet">Cheat sheet</a></li>
+    <li><a href="/help/api">API</a></li>
+  </ul>
+</div>
+{% endblock %}

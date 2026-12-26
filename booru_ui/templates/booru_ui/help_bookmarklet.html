@@ -1,0 +1,23 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: bookmarklet{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Bookmarklet</h1>
+
+  <div class="section">
+    {# Moebooru help/bookmarklet.en.html.erb: the bookmark navigates to the upload page with the current page's URL as ?url=; the How-to-Use list below describes what youjo's upload page actually does with that param (Moebooru's own list describes Danbooru-era image-border behaviour Moebooru no longer has). #}
+    <p>Bookmark the following link: <a href="javascript:location.href='{{ upload_url }}?url='+encodeURIComponent(location.href)">Post to {{ app_name }}</a>.</p>
+
+    <div class="section">
+      <h4>How to Use</h4>
+      <ul>
+        <li>Click the bookmarklet while viewing a page.</li>
+        <li>You'll be redirected to the upload page with the page's URL pre-filled in the source field.</li>
+        <li>If the URL points at an image, it is shown as a preview (scaled down to 400px tall).</li>
+        <li>Fill out the tags, the title, and set the rating, then upload.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

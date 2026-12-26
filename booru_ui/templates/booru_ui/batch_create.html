@@ -1,0 +1,96 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}queue uploads{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<div id="batch-create" class="page">
+  <h4>Queue Uploads</h4>
+
+  {% if error %}<div class="status-notice">{{ error }}</div>{% endif %}
+
+  {% if not urls %}
+  <div id="batch-post-source">
+    <form action="/batch/create/" method="get" id="edit-form">
+      <div id="posts">
+        <table class="form">
+          <tbody>
+            <tr>
+              <th><label for="post_url">URL</label></th>
+              <td>
+                <input id="post_url" name="url" size="50" tabindex="2"
+                       type="text" value="{{ source }}">
+              </td>
+            </tr>
+            <tr>
+              <td></td>
+              <td><button type="submit" tabindex="8">Load file index</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </form>
+  </div>
+  {% else %}
+  <div id="post-add">
+    <form action="/batch/enqueue/" method="post" id="edit-form">
+      {% csrf_token %}
+      <div id="posts">
+        <table class="form">
+          <tbody>
+            <tr>
+              <th><label>URL</label></th>
+              <td>{{ source }}</td>
+            </tr>
+            <tr>
+              <th><label for="files">Files</label></th>
+              <td>
+                <select id="files" name="files[]" multiple size="15">
+                  {% for url in urls %}
+                  <option value="{{ url }}" selected onmousedown="return false;">{{ url|basename }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+            </tr>
+            <tr>
+              <th><label for="post_tags">Tags</label></th>
+              <td>
+                <textarea id="post_tags" name="post[tags]" rows="2" cols="60"
+                          tabindex="3" class="ac-tags">{{ tags_value }}</textarea>
+              </td>
+            </tr>
+            <tr>
+              <th><label>Rating</label></th>
+              <td>
+                <input id="post_rating_explicit" name="post[rating]" type="radio"
+                       value="e" {% if rating_value == "e" %}checked{% endif %} tabindex="5">
+                <label for="post_rating_explicit">explicit</label>
+
+                <input id="post_rating_questionable" name="post[rating]" type="radio"
+                       value="q" {% if rating_value == "q" %}checked{% endif %} tabindex="6">
+                <label for="post_rating_questionable">questionable</label>
+
+                <input id="post_rating_safe" name="post[rating]" type="radio"
+                       value="s" {% if rating_value == "s" %}checked{% endif %} tabindex="7">
+                <label for="post_rating_safe">safe</label>
+              </td>
+            </tr>
+            <tr>
+              <td></td>
+              <td><button type="submit" tabindex="8" accesskey="s">Start Upload</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<script type="text/javascript">
+  if (document.getElementById("post_url")) {
+    document.getElementById("post_url").focus();
+  } else if (document.getElementById("post_tags")) {
+    document.getElementById("post_tags").focus();
+  }
+</script>
+{% endblock %}

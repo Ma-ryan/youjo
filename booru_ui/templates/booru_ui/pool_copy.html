@@ -1,0 +1,21 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}copy pool{% endblock %}
+{% block subnavbar %}
+<li><a href="/pool/">List</a></li>
+<li><a href="/pool/{{ old_pool.id }}/">{{ old_pool.pretty_name }}</a></li>
+{% endblock %}
+{% block content %}
+<div id="pool-copy" class="page">
+  <h4>Copy Pool</h4>
+  {% if error %}<div class="status-notice">{{ error }}</div>{% endif %}
+
+  <form action="/pool/{{ old_pool.id }}/copy/" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="id" value="{{ old_pool.id }}">
+    <label for="copy_name">Name</label>
+    <input type="text" name="name" id="copy_name" value="{{ default_name }}">
+    <button type="submit">Copy</button>
+    <a href="/pool/{{ old_pool.id }}/">Cancel</a>
+  </form>
+</div>
+{% endblock %}

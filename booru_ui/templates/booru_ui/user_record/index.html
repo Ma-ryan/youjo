@@ -1,0 +1,61 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}user records{% endblock %}
+{% block content %}
+<div id="user-record">
+  <h4>Records{% if user %} for {{ user.username }}{% endif %}</h4>
+
+  <table width="100%" class="highlightable" id="history">
+    <thead>
+      <tr>
+        <th></th>
+        <th>User</th>
+        <th>Reporter</th>
+        <th>When</th>
+        <th>Comment</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for rec in records %}
+      <tr class="{% cycle 'even' 'odd' %} {% if rec.is_positive %}positive-record{% else %}negative-record{% endif %}" id="record-{{ rec.id }}">
+        <td style="background: {% if rec.is_positive %}#3465a4{% else %}#cc0000{% endif %};"></td>
+        <td>
+          {% if user %}
+          <a href="/user/{{ rec.user.username }}/">{{ rec.user.username }}</a>
+          {% else %}
+          <a href="/user_record/?user_id={{ rec.user_id }}">{{ rec.user.username }}</a>
+          {% endif %}
+        </td>
+        <td><a href="/user/{{ rec.record_by.username }}/">{{ rec.record_by.username }}</a></td>
+        <td>{{ rec.created_at|timeago }}</td>
+        <td class="change">{{ rec.comment|dtext|default:"—" }}</td>
+        <td>
+          {% if is_mod or current_user.id == rec.record_by_id %}
+          <form method="post" action="/user_record/delete/" class="inline-form"
+                onsubmit="return confirm('Delete this record?');">
+            {% csrf_token %}
+            <input type="hidden" name="id" value="{{ rec.id }}">
+            {% if user %}<input type="hidden" name="user_id" value="{{ user.id }}">{% endif %}
+            <button type="submit" class="link-button">Delete</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" style="text-align:center;">No records{% if user %} for {{ user.username }}{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if page_links %}{% include "booru_ui/_paginator.html" %}{% endif %}
+</div>
+{% endblock %}
+
+{% block subnavbar %}
+{% if user %}
+{% if can_add %}<li><a href="/user_record/create/?user_id={{ user.id }}">Add record</a></li>{% endif %}
+<li><a href="/user_record/?user_id={{ user.id }}">Records for {{ user.username }}</a></li>
+<li><a href="/user_record/">All records</a></li>
+{% endif %}
+{% endblock %}

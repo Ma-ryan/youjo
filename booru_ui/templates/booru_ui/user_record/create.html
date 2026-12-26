@@ -1,0 +1,39 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}add record{% endblock %}
+{% block content %}
+<h4>Add record for {{ user.username }}</h4>
+
+{% if error %}<div class="status-notice"><p>{{ error }}</p></div>{% endif %}
+
+<form method="post" action="/user_record/create/">
+  {% csrf_token %}
+  <input type="hidden" name="user_id" value="{{ user.id }}">
+  <table width="100%">
+    <tbody>
+      <tr>
+        <th width="10%"><label>Positive</label></th>
+        <td width="90%"><input type="checkbox" name="is_positive" value="1"></td>
+      </tr>
+      <tr>
+        <th><label>Comment</label></th>
+        <td><textarea name="comment" rows="8" cols="40"></textarea></td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="2">
+          <button type="submit">Submit</button>
+          <a href="/user_record/?user_id={{ user.id }}">Cancel</a>
+        </td>
+      </tr>
+    </tfoot>
+  </table>
+</form>
+{% endblock %}
+
+{% block subnavbar %}
+{% if can_add %}<li><a href="/user_record/create/?user_id={{ user.id }}">Add record</a></li>{% endif %}
+<li><a href="/user_record/?user_id={{ user.id }}">Records for {{ user.username }}</a></li>
+<li><a href="/user_record/">All records</a></li>
+{% endblock %}

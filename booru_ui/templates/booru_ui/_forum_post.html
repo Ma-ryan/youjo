@@ -1,0 +1,60 @@
+{# Moebooru forum/_post.html.erb — one forum post (topic or reply). #}
+{% load booru_extras %}
+<div class="comment forum-post avatar-container" id="forum-post-{{ post.id|default:'preview' }}">
+  <div class="author">
+    {% if post.creator %}
+    <h6 class="author"><a href="/user/{{ post.creator.username }}/">{{ post.creator.username }}</a></h6>
+    {% else %}
+    <h6 class="author">Anonymous</h6>
+    {% endif %}
+    {% if post.id %}
+    {# Deep link: post's unique div id; the browser keeps the fragment across the reply redirect. #}
+    <span class="date"><a href="/forum/{{ post.id }}/#forum-post-{{ post.id }}">{{ post.created_at|timeago }}</a></span>
+    {% else %}
+    <span class="date">{{ post.created_at|timeago }}</span>
+    {% endif %}
+    {% if post.creator and post.creator.profile.has_avatar %}
+    <div class="forum-avatar-container">{% avatar post.creator %}</div>
+    {% endif %}
+  </div>
+  <div class="content">
+    {% if post.is_parent %}
+    <h6>{{ post.title }}</h6>
+    {% elif post.title %}
+    <h6 class="response-title">{{ post.title }}</h6>
+    {% endif %}
+    <div class="body">
+      {{ post.body|dtext:post.id }}
+    </div>
+    {% if not preview %}
+    <div class="post-footer" style="clear: left;">
+      <ul class="flat-list pipe-list">
+        {% if is_mod or post.creator_id == current_user.id %}
+        <li><a href="/forum/{{ post.id }}/edit/">Edit</a></li>
+        <li>
+          <form method="post" action="/forum/{{ post.id }}/delete/" class="inline-form"
+                onsubmit="return confirm('Are you sure you want to delete this post?');">
+            {% csrf_token %}<button type="submit" class="link-button">Delete</button>
+          </form>
+        </li>
+        {% endif %}
+        {% if post.is_parent and is_mod %}
+        <li>
+          <form method="post" action="/forum/{{ post.id }}/{% if post.is_sticky %}unstick{% else %}stick{% endif %}/" class="inline-form">
+            {% csrf_token %}<button type="submit" class="link-button">{% if post.is_sticky %}Unstick{% else %}Stick{% endif %}</button>
+          </form>
+        </li>
+        <li>
+          <form method="post" action="/forum/{{ post.id }}/{% if post.is_locked %}unlock{% else %}lock{% endif %}/" class="inline-form">
+            {% csrf_token %}<button type="submit" class="link-button">{% if post.is_locked %}Unlock{% else %}Lock{% endif %}</button>
+          </form>
+        </li>
+        {% endif %}
+        {% if reply_open %}
+        <li><a href="#" class="js-forum-quote" data-post="{{ post.id }}" data-author="{{ post.creator.username|default:'' }}">Quote</a></li>
+        {% endif %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>

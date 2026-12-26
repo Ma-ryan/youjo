@@ -1,0 +1,68 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}mass edit{% endblock %}
+{% block subnavbar %}
+{% include "booru_ui/_tag_footer.html" %}
+{% endblock %}
+{% block content %}
+<div id="tag-mass-edit">
+  <div class="sidebar">
+    {% include "booru_ui/_search.html" %}
+    {% include "booru_ui/_tags.html" %}
+  </div>
+  <div class="content">
+    <h3>Tag Mass Edit</h3>
+    <p class="mass-edit-help">
+      Apply one edit to every post matching the <strong>start</strong> search:
+      the start's tags are removed and the <strong>result</strong>'s tags are
+      added (both follow approved aliases). Preview shows up to 500 matching
+      posts. Runs as a background job once saved.
+    </p>
+
+    {% if error %}<div class="status-notice"><p>{{ error }}</p></div>{% endif %}
+
+    {# Moebooru tag#mass_edit form: start/result + Preview (AJAX into #preview) + Save (confirm). Preview button is type=button so it never submits. #}
+    <form method="post" action="/tag/mass_edit/"
+          onsubmit="return confirm('Are you sure you wish to perform this tag edit?');">
+      {% csrf_token %}
+      <table class="form">
+        <tbody>
+          <tr>
+            <th><label for="start">Start</label></th>
+            <td><input type="text" name="start" id="start" size="60"
+                       value="{{ start_value }}" autocomplete="off"
+                       placeholder="search query, e.g. 1girl solo"></td>
+          </tr>
+          <tr>
+            <th><label for="result">Result</label></th>
+            <td><input type="text" name="result" id="result" size="60"
+                       value="{{ result_value }}" autocomplete="off"
+                       placeholder="tags to add, e.g. 2girls"></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td>
+              <button type="button" id="preview-btn">Preview</button>
+              <button type="submit">Save</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </form>
+
+    <div id="preview"></div>
+  </div>
+</div>
+
+<script>
+  // Moebooru's Prototype Ajax.Updater('preview', '/tag/edit_preview') as a
+  // fetch: the endpoint returns the fragment without a layout.
+  document.getElementById("preview-btn").addEventListener("click", function () {
+    var box = document.getElementById("preview");
+    box.textContent = "Loading...";
+    fetch("/tag/edit_preview/?tags=" + encodeURIComponent(document.getElementById("start").value))
+      .then(function (r) { return r.text(); })
+      .then(function (html) { box.innerHTML = html; })
+      .catch(function () { box.textContent = "Failed to load preview."; });
+  });
+</script>
+{% endblock %}

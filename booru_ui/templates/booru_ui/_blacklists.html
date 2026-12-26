@@ -1,0 +1,21 @@
+{# Moebooru post/_blacklists.html.erb: the "Hidden Posts" sidebar box — display:none in the HTML; main.js initBlacklisted() shows it, rebuilds #blacklisted-list, and hides matching posts via the .javascript-hide class. #}
+<div id="blacklisted-sidebar" style="display: none;">
+  <h5>
+    <a href="#" class="no-focus-outline" onclick="var b = document.getElementById('blacklisted-list-box'); b.style.display = (b.style.display === 'none') ? '' : 'none'; return false;">Hidden Posts</a>
+    <span id="blacklist-count" class="post-count"></span>
+  </h5>
+  <div id="blacklisted-list-box" style="display: none; margin-bottom: 1em;">
+    <ul id="blacklisted-list" style="margin-bottom: 0em;">
+      <li>
+    </ul>
+
+    <form id="blacklisted-tag-add" action="#" method="post" class="need-signup">
+      {% csrf_token %}
+      <div>» <input type="text" name="add-blacklist" id="add-blacklist" size="20" value="">
+        {% if is_logged_in %}<a href="#" class="text-button" style="padding: 0px 4px" onclick="blacklistAddCommit(); return false;">Add</a>{% else %}<a href="/login/?url={{ request.get_full_path|urlencode }}" class="text-button" style="padding: 0px 4px">Add</a>{% endif %}
+        <input type="submit" name="commit" value="Add" style="display: none;">
+      </div>
+      Posts containing all tags will be hidden. Seperate tags with spaces.
+    </form>
+  </div>
+</div>

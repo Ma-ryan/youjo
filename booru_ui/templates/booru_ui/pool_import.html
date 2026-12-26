@@ -1,0 +1,61 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}import into pool: {{ pool.pretty_name }}{% endblock %}
+{% block subnavbar %}
+<li><a href="/pool/">List</a></li>
+<li><a href="/pool/{{ pool.id }}/">{{ pool.pretty_name }}</a></li>
+{% if is_logged_in %}<li><a href="/pool/new/">New</a></li>{% endif %}
+<li><a href="/help/pools">Help</a></li>
+{% endblock %}
+{% block content %}
+<div id="pool-import" class="page">
+  <h4>Import into pool: {{ pool.pretty_name }}</h4>
+
+  <p>Search for posts to import into this pool. All matched posts are pre-selected; enable <strong>Remove posts</strong> (or uncheck items) to exclude unwanted posts before clicking Import.</p>
+
+  <div style="margin-bottom: 1em;">
+    <form action="/pool/{{ pool.id }}/import/" method="get" id="pool-import-search-form">
+      <input type="text" name="query" value="{{ query }}" size="50" placeholder="tag search, e.g. re_zero rem">
+      <button type="submit">Search</button>
+    </form>
+  </div>
+
+  {% if query %}
+  <form action="/pool/{{ pool.id }}/import/" method="post" id="pool-import-form">
+    {% csrf_token %}
+    <input type="hidden" name="id" value="{{ pool.id }}">
+
+    <div style="margin-bottom: 0.75em;">
+      <label><input type="checkbox" id="delete-mode"> Remove posts (click thumbnails to remove)</label>
+      &nbsp;|&nbsp;
+      <button type="button" id="pool-import-select-all">Select all</button>
+      <button type="button" id="pool-import-clear-all">Clear all</button>
+    </div>
+
+    <ul id="post-list-posts">
+      {% for p in posts %}
+      <li style="width: 160px;" id="p{{ p.id }}">
+        <div class="inner" style="width: 150px; height: 150px;">
+          <label for="posts_{{ p.id }}">
+            <input type="checkbox" name="posts[{{ p.id }}]" id="posts_{{ p.id }}" value="{{ forloop.counter0 }}" checked>
+            <a href="/post/{{ p.id }}/" class="thumb">
+              <img src="{{ p.preview_url }}" class="preview" width="{{ p.preview_width }}" height="{{ p.preview_height }}" alt="{{ p.cached_tags|truncatechars:80 }}" loading="lazy">
+            </a>
+          </label>
+        </div>
+        <span class="import-name">{{ p.cached_tags|truncatechars:40 }}</span>
+      </li>
+      {% empty %}
+      <li style="width: auto;">No posts matched that search.</li>
+      {% endfor %}
+    </ul>
+    <div style="clear: both;">
+      <button type="submit">Import</button>
+      <a href="/pool/{{ pool.id }}/">Cancel</a>
+    </div>
+  </form>
+  {% else %}
+  <p>Run a search to see importable posts.</p>
+  {% endif %}
+</div>
+{% endblock %}

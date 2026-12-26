@@ -1,0 +1,134 @@
+{% extends "booru_ui/base_bare.html" %}
+{% load static %}
+{% block title %}more{% endblock %}
+{% block content %}
+{# Moebooru static/more: logo title + four 25% columns, column groupings per app/views/static/more.html.erb. #}
+<div id="static-more">
+  <div id="title"><h2><a href="/"><img src="{% static 'booru_ui/images/logo_small.png' %}" alt="{{ app_name }}" id="logo" width="484" height="75"></a></h2></div>
+
+  <div>
+    <ul>
+      <li><h4>Posts</h4></li>
+      <li><a href="/help/posts">Help</a></li>
+      <li><a href="/post/atom/">Atom Feed</a></li>
+      <li><a href="/">Listing</a></li>
+      <li><a href="/browse/">Browse</a></li>
+      <li><a href="/post/similar/">Image Search</a></li>
+      <li><a href="/post/popular_recent/">Popular (last 24 hours)</a></li>
+      <li><a href="/post/popular_by_day/">Popular (by day)</a></li>
+      <li><a href="/post/popular_by_week/">Popular (by week)</a></li>
+      <li><a href="/post/popular_by_month/">Popular (by month)</a></li>
+      <li><a href="/?tags=order:random">Random</a></li>
+      <li><a href="/post/deleted_index/">Recent Deletions</a></li>
+      <li><a href="/history/">History</a></li>
+      <li><a href="/upload/">Upload</a></li>
+    </ul>
+    <ul>
+      <li><h4>Tools</h4></li>
+      <li><a href="/help/bookmarklet">Bookmarklet</a></li>
+      <li><a href="http://unbuffered.info/danbooruup" rel="nofollow">Firefox Extension</a></li>
+      <li><a href="/help/api">API Documentation</a></li>
+    </ul>
+    <ul>
+      <li><h4>Reports</h4></li>
+      <li><a href="/report/note_updates/">Note Updates</a></li>
+      <li><a href="/report/tag_updates/">Tag Updates</a></li>
+      <li><a href="/report/wiki_updates/">Wiki Updates</a></li>
+      <li><a href="/report/post_uploads/">Post Uploads</a></li>
+      <li><a href="/report/votes/">User Votes</a></li>
+      <li><a href="/job_task/">Job Tasks</a></li>
+    </ul>
+  </div>
+
+  <div>
+    <ul>
+      <li><h4>Tags</h4></li>
+      <li><a href="/help/tags">Help</a></li>
+      <li><a href="/tag/alias/">Aliases</a></li>
+      <li><a href="/tag/implication/">Implications</a></li>
+      <li><a href="/tag/cloud/">List (cloud view)</a></li>
+      <li><a href="/tag/">List (all)</a></li>
+      <li><a href="/tag/edit/">Edit</a></li>
+      <li><a href="/tag/mass_edit/">Mass Edit</a></li>
+    </ul>
+    <ul>
+      <li><h4>Notes</h4></li>
+      <li><a href="/help/notes">Help</a></li>
+      <li><a href="/note/history/">History</a></li>
+      <li><a href="/note/">Listing</a></li>
+    </ul>
+    <ul>
+      <li><h4>Artist</h4></li>
+      <li><a href="/help/artists">Help</a></li>
+      <li><a href="/artist/">Listing</a></li>
+    </ul>
+    <ul>
+      <li><h4>Pools</h4></li>
+      <li><a href="/help/pools">Help</a></li>
+      <li><a href="/pool/">Listing</a></li>
+    </ul>
+  </div>
+
+  <div>
+    <ul>
+      <li><h4>Comments</h4></li>
+      <li><a href="/help/comments">Help</a></li>
+      <li><a href="/comment/">Listing</a></li>
+      <li><a href="/comment/moderate/">Moderate</a></li>
+    </ul>
+    <ul>
+      <li><h4>Forum</h4></li>
+      <li><a href="/help/forum">Help</a></li>
+      <li><a href="/forum/">Listing</a></li>
+      <li><a href="/inline/">Inline Images</a></li>
+    </ul>
+    <ul>
+      <li><h4>Wiki</h4></li>
+      <li><a href="/help/wiki">Help</a></li>
+      <li><a href="/wiki/">Listing</a></li>
+      <li><a href="/wiki/recent_changes/">History</a></li>
+    </ul>
+    <ul>
+      <li><h4>Miscellaneous</h4></li>
+      <li><a href="https://github.com/Ma-ryan/youjo" rel="nofollow">Source</a></li>
+      <li><a href="https://github.com/moebooru/moebooru" rel="nofollow">Moebooru</a></li>
+      <li><a href="https://github.com/danbooru/danbooru" rel="nofollow">Original Danbooru</a></li>
+    </ul>
+  </div>
+
+  <div>
+    <ul>
+      <li><h4>Users</h4></li>
+      {% if is_logged_in %}
+      <li><a href="/account/">Home</a></li>
+      <li>
+        <form action="/logout/" method="post" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="link-button">Logout</button>
+        </form>
+      </li>
+      <li><a href="/user/{{ current_user.username|urlencode }}/">My Profile</a></li>
+      <li><a href="/user_record/">Records</a></li>
+      <li><a href="/user/settings/">Settings</a></li>
+      <li><a href="/user/blocked/">Blocked Users</a></li>
+      <li><a href="/user/password/">Change Password</a></li>
+      <li><a href="/user/invites/">Invites</a></li>
+      {% else %}
+      <li><a href="/login/">Login</a></li>
+      <li><a href="/register/">Signup</a></li>
+      <li><a href="/user/reset_password/">Reset Password</a></li>
+      {% endif %}
+      <li><a href="/help/users">Help</a></li>
+      <li><a href="/user/">Listing</a></li>
+      <li><a href="/static/terms_of_service/">Terms of Service</a></li>
+    </ul>
+    {% if is_admin %}
+    <ul>
+      <li><h4>Admin</h4></li>
+      <li><a href="/admin/edit_user/">Edit User</a></li>
+      <li><a href="/admin/reset_password/">Reset Password</a></li>
+    </ul>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

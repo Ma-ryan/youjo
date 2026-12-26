@@ -1,0 +1,15 @@
+{% extends "booru_ui/base.html" %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<div class="page-main">
+  <ul class="sidebar-menu">
+    <li class="sidebar-menu__item{% if settings_page == 'edit' %} current-menu{% endif %}"><a href="/user/settings/">Edit Account</a></li>
+    <li class="sidebar-menu__item{% if settings_page == 'api' %} current-menu{% endif %}"><a href="/settings/api/">API</a></li>
+    <li class="sidebar-menu__item{% if settings_page == 'email' %} current-menu{% endif %}"><a href="/user/email/">Change Email Address</a></li>
+    <li class="sidebar-menu__item{% if settings_page == 'password' %} current-menu{% endif %}"><a href="/user/password/">Change Password</a></li>
+  </ul>
+  <div class="page-main__content">
+    {% block settings_content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

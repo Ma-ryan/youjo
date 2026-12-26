@@ -1,0 +1,10 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}tags{% endblock %}
+{% block subnavbar %}{% include "booru_ui/_tag_footer.html" %}{% endblock %}
+{% block content %}
+{# Moebooru tag#cloud: the top 100 tags as a size-weighted cloud. #}
+<div id="tag-list">
+  {% if not cloud %}<h4>There are no tags.</h4>{% endif %}
+  {% for name, size, count in cloud %}<a href="/?tags={{ name|urlencode }}" style="font-size: {{ size }}em" title="{{ count }} posts">{{ name }}</a>{% endfor %}
+</div>
+{% endblock %}

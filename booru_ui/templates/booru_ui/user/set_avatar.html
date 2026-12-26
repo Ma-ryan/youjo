@@ -1,0 +1,53 @@
+{% extends "booru_ui/base.html" %}
+{% load booru_extras %}
+{% block title %}set avatar{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<h4>Set avatar{% if target_user != current_user %} for {{ target_user.username }}{% endif %}</h4>
+
+{% if crop_error %}<div class="status-notice"><p>{{ crop_error }}</p></div>{% endif %}
+
+<div class="set-avatar-layout">
+  <div class="image-crop__stage js-image-crop--stage">
+    <a href="/post/{{ post.id }}/">
+      <img class="image-crop__image js-image-crop--image" src="{{ image_url }}" alt="post {{ post.id }}">
+    </a>
+    <div class="image-crop__box js-image-crop--box">
+      <span class="image-crop__handle" data-dir="nw"></span>
+      <span class="image-crop__handle" data-dir="n"></span>
+      <span class="image-crop__handle" data-dir="ne"></span>
+      <span class="image-crop__handle" data-dir="e"></span>
+      <span class="image-crop__handle" data-dir="se"></span>
+      <span class="image-crop__handle" data-dir="s"></span>
+      <span class="image-crop__handle" data-dir="sw"></span>
+      <span class="image-crop__handle" data-dir="w"></span>
+    </div>
+  </div>
+  <div class="set-avatar-side">
+    <div class="image-crop-preview">
+      <div class="image-crop-preview__frame">
+        <div class="image-crop-preview__preview js-image-crop--preview"></div>
+      </div>
+      <p>Your avatar — drag the box over the image to choose the region.</p>
+    </div>
+    <form method="post" action="/user/set_avatar/{{ post.id }}/" class="image-crop js-image-crop">
+      {% csrf_token %}
+      {% if target_user != current_user %}<input type="hidden" name="user_id" value="{{ target_user.id }}">{% endif %}
+      <input type="hidden" name="left" id="left" class="js-image-crop--coord" value="{{ crop.left }}">
+      <input type="hidden" name="right" id="right" class="js-image-crop--coord" value="{{ crop.right }}">
+      <input type="hidden" name="top" id="top" class="js-image-crop--coord" value="{{ crop.top }}">
+      <input type="hidden" name="bottom" id="bottom" class="js-image-crop--coord" value="{{ crop.bottom }}">
+      <button type="submit" class="js-image-crop--submit">Set avatar</button>
+    </form>
+    {% if is_current_avatar %}
+    <form method="post" action="/user/remove_avatar/{{ target_user.id }}/" class="inline-form"
+          data-confirm="Remove this user's avatar?">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="/user/{{ target_user.username }}/">
+      <button type="submit">Remove avatar</button>
+    </form>
+    {% endif %}
+    <p><a href="/post/{{ post.id }}/">Cancel</a></p>
+  </div>
+</div>
+{% endblock %}

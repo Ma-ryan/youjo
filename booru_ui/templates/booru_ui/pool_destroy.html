@@ -1,0 +1,26 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}delete pool{% endblock %}
+{% block subnavbar %}
+<li><a href="/pool/">List</a></li>
+<li><a href="/pool/{{ pool.id }}/">{{ pool.pretty_name }}</a></li>
+{% endblock %}
+{% block content %}
+<div id="pool-destroy" class="page">
+  <h2>Delete Pool: {{ pool.pretty_name }}</h2>
+  <p>This permanently deletes the pool and removes it from all {{ pool.post_count }} of its posts. This cannot be undone.</p>
+
+  <form action="/pool/{{ pool.id }}/delete/" method="post">
+    {% csrf_token %}
+    <table class="form">
+      <tfoot>
+        <tr>
+          <td colspan="2">
+            <button type="submit">Delete Pool</button>
+            <a href="/pool/{{ pool.id }}/">Cancel</a>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </form>
+</div>
+{% endblock %}

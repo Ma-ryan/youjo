@@ -1,0 +1,70 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}help: posts{% endblock %}
+{% block subnavbar %}<li><a href="/help/">Help</a></li>{% endblock %}
+{% block content %}
+<div class="help">
+  <h1>Help: Posts</h1>
+  <p>A post represents a single file that's been uploaded. Each post can have several <a href="/help/tags">tags</a>, <a href="/help/comments">comments</a>, and <a href="/help/notes">notes</a>. If you have an <a href="/help/users">account</a>, you can also add a post to your <a href="/help/favorites">favorites</a>.</p>
+
+  <div class="section">
+    <h4>Statuses</h4>
+    <p>Every post has one of four statuses:</p>
+    <dl>
+      <dt>active</dt>
+      <dd>Visible in the main listing.</dd>
+      <dt>pending</dt>
+      <dd>Held for review. Member uploads start pending; janitors and higher release them (unhold). Search with <code>status:pending</code> or <code>holds:only</code>.</dd>
+      <dt>flagged</dt>
+      <dd>Flagged for deletion by a user; janitors and higher resolve flags (delete or undelete).</dd>
+      <dt>deleted</dt>
+      <dd>Removed from the site, kept for history. Search with <code>status:deleted</code> (deleted posts are hidden from normal searches).</dd>
+    </dl>
+    <p>A post can also be <em>hidden</em> from the index while staying active (the <code>hide</code>/<code>show</code> tagging metatags); search with <code>shown:only</code>.</p>
+  </div>
+
+  <div class="section">
+    <h4>Search</h4>
+    <p>Searching for posts is straightforward. Simply enter the tags you want to search for, separated by spaces. For example, searching for <code>original panties</code> will return every post that has both the original tag <strong>AND</strong> the panties tag.</p>
+    <p>That's not all. youjo offers several meta-tags that let you further refine your search, allowing you to query on things like width, height, score, uploader, date, votes, and more. Consult the <a href="/help/cheatsheet">cheat sheet</a> for a complete list of what you can do.</p>
+  </div>
+
+  <div class="section">
+    <h4>Tag List</h4>
+    <p>In both the listing page and the show page you'll notice a list of tag links with characters next to them. Here's an explanation of what the links are:</p>
+    <dl>
+      <dt>?</dt>
+      <dd>This links to the wiki page for the tag. If the tag is an <a href="/help/artists">artist</a> type, then you'll be redirected to the artist page.</dd>
+
+      <dt>+</dt>
+      <dd>This adds the tag to the current search.</dd>
+
+      <dt>&ndash;</dt>
+      <dd>This adds the negated tag to the current search.</dd>
+
+      <dt>950</dt>
+      <dd>The number next to the tag represents how many posts there are. This isn't always the total number of posts for that tag. If you're searching for a combination of tags, this will be the number of posts that have the tag AND the current tag query. If you're not searching for anything, this will be the number of posts found within the last twenty-four hours.</dd>
+
+      <dt>Color</dt>
+      <dd>Some tag links are colored by type: <span style="color:#cccc00">yellow</span> = artist, <span style="color:#00aa00">green</span> = character, <span style="color:#dd00dd">purple</span> = copyright, <span style="color:#00bbbb">cyan</span> = circle, <span style="color:#ff2020">red</span> = faults.</dd>
+    </dl>
+    <p>When you're not searching for a tag, by default the tag list will show the most popular tags within the last three days. When you are searching for tags, the tag list will show related tags, sorted by relevancy.</p>
+  </div>
+
+  <div class="section">
+    <h4>Status stars</h4>
+    <p>In the listing page, each thumbnail's direct-link bar carries a colored star describing the post:</p>
+    <dl>
+      <dt>Green</dt>
+      <dd>The post has child posts.</dd>
+      <dt>Yellow</dt>
+      <dd>The post has a parent.</dd>
+      <dt>Cyan</dt>
+      <dd>The post is pending (held).</dd>
+      <dt>Red</dt>
+      <dd>The post was flagged for deletion.</dd>
+      <dt>Black / dark red</dt>
+      <dd>No special status: a plain direct-link star (dark red when the original is larger than 1500&nbsp;px on a side).</dd>
+    </dl>
+  </div>
+</div>
+{% endblock %}
