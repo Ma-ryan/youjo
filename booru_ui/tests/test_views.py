@@ -407,6 +407,56 @@ def test_post_detail_structure(client, seed_posts):
     assert 'id="related-data"' not in html
 
 
+@pytest.mark.django_db
+def test_post_sidebar_tags_sorted_by_type_then_alphabetical(client, post_factory):
+    """Moebooru post#show sorts tags by (tag_type, name) with count_sorting off,
+    not by post_count descending."""
+    from booru_core.models import Tag
+    from booru_ui.views import _post_sidebar_tags
+
+    Tag.objects.update_or_create(
+        name="zeta_general",
+        defaults={"tag_type": Tag.TYPE_GENERAL, "post_count": 500},
+    )
+    Tag.objects.update_or_create(
+        name="alpha_general",
+        defaults={"tag_type": Tag.TYPE_GENERAL, "post_count": 1},
+    )
+    Tag.objects.update_or_create(
+        name="mid_general",
+        defaults={"tag_type": Tag.TYPE_GENERAL, "post_count": 50},
+    )
+    Tag.objects.update_or_create(
+        name="beta_artist",
+        defaults={"tag_type": Tag.TYPE_ARTIST, "post_count": 2},
+    )
+    Tag.objects.update_or_create(
+        name="alpha_artist",
+        defaults={"tag_type": Tag.TYPE_ARTIST, "post_count": 100},
+    )
+
+    tag_names = ["alpha_artist", "alpha_general", "beta_artist", "mid_general", "zeta_general"]
+    post = post_factory(
+        cached_tags=" ".join(tag_names),
+        tag_array=tag_names,
+    )
+    expected = [
+        "alpha_artist",
+        "beta_artist",
+        "alpha_general",
+        "mid_general",
+        "zeta_general",
+    ]
+    assert [t["name"] for t in _post_sidebar_tags(post)] == expected
+
+    # Verify rendered /post/<id>/ HTML sidebar + edit textarea order too
+    _member(client)
+    html = client.get(f"/post/{post.id}/").content.decode()
+    positions = [html.index(f">{name.replace('_', ' ')}</a>") for name in expected]
+    assert positions == sorted(positions)
+    assert f">{' '.join(expected)}</textarea>" in html
+
+
 # ---------------------------------------------------------------------------
 # Post edit (post#update) & comments (comment#create)
 # ---------------------------------------------------------------------------

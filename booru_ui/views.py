@@ -242,20 +242,36 @@ _TYPE_SORT_ORDER = {
 }
 
 
-def _sort_sidebar_rows(rows: list[dict]) -> list[dict]:
-    """Sort sidebar rows by tag type, then count desc, then name
-    (Moebooru ``Tag.sort_by_type`` with ``count_sorting`` on the index)."""
+def _sort_sidebar_rows(
+    rows: list[dict], *, count_sorting: bool = True
+) -> list[dict]:
+    """Sort sidebar rows by tag type, then optionally count desc, then name
+    (Moebooru ``Tag.sort_by_type``: ``count_sorting=True`` on post#index,
+    ``count_sorting=False`` on post#show)."""
+    if count_sorting:
+        return sorted(
+            rows,
+            key=lambda r: (
+                _TYPE_SORT_ORDER.get(r["tag_type"], len(_TYPE_SORT_ORDER)),
+                -r["post_count"],
+                r["name"],
+            ),
+        )
     return sorted(
         rows,
         key=lambda r: (
             _TYPE_SORT_ORDER.get(r["tag_type"], len(_TYPE_SORT_ORDER)),
-            -r["post_count"],
             r["name"],
         ),
     )
 
 
-def _shape_sidebar(rows: list[dict], search_tags: str = "") -> list[dict]:
+def _shape_sidebar(
+    rows: list[dict],
+    search_tags: str = "",
+    *,
+    count_sorting: bool = True,
+) -> list[dict]:
     """Shape sorted rows into the flat template contract:
     ``{"name", "count", "tag_type_name", "plus_query", "minus_query"}``
     (li.tag-type-<name>). The +/– quick-search hrefs (Moebooru
@@ -269,7 +285,7 @@ def _shape_sidebar(rows: list[dict], search_tags: str = "") -> list[dict]:
             "plus_query": quote(f"{r['name']} {search_tags}"),
             "minus_query": quote(f"-{r['name']} {search_tags}"),
         }
-        for r in _sort_sidebar_rows(rows)
+        for r in _sort_sidebar_rows(rows, count_sorting=count_sorting)
     ]
     return shaped
 
@@ -6900,8 +6916,7 @@ def _post_sidebar_tags(post: Post, search_tags: str = "") -> list[dict]:
             "name", "post_count", "tag_type"
         )
     ]
-    rows.sort(key=lambda r: (_TYPE_SORT_ORDER.get(r["tag_type"], 99), r["name"]))
-    return _shape_sidebar(rows, search_tags)
+    return _shape_sidebar(rows, search_tags, count_sorting=False)
 
 
 
