@@ -1,12 +1,12 @@
 {% load booru_extras %}
-{# Moebooru tag_helper#tag_links (show page: @tags = {include: post tags}, with_aliases = @include_tag_reverse_aliases): li carries the tag-type class so `.tag-type-* > a` colours the ? link, the +/– quick-search links (privileged only, Moebooru is_privileged_or_higher?) and the name link (direct li children). The name link uses underscored tags but displays spaces; the trailing hidden span lists reverse aliases for search engines. #}
+{# Moebooru tag_helper#tag_links (show page: @tags = {include: post tags}, with_aliases = @include_tag_reverse_aliases): li carries the tag-type class so `.tag-type-* > a` colours the ? link, the +/– quick-search links (shown to all users), and the name link (direct li children). The name link uses underscored tags but displays spaces; the trailing hidden span lists reverse aliases for search engines. #}
 <div>
   <h5>Tags</h5>
   <ul id="tag-sidebar">
     {% for t in sidebar_tags %}
     <li class="tag-type-{{ t.tag_type_name }}">
       {% if t.tag_type_name == "artist" %}<a href="/artist/show/?name={{ t.name|urlencode }}">?</a>{% else %}<a href="/wiki/show/?title={{ t.name|urlencode }}">?</a>{% endif %}
-      {% if is_privileged %}<a class="no-browser-link" href="/?tags={{ t.plus_query }}">+</a> <a class="no-browser-link" href="/?tags={{ t.minus_query }}">&ndash;</a>{% endif %}
+      <a class="no-browser-link" href="/?tags={{ t.plus_query }}">+</a> <a class="no-browser-link" href="/?tags={{ t.minus_query }}">&ndash;</a>
       <a href="/?tags={{ t.name|urlencode }}">{{ t.name|tags_display }}</a>
       <span class="post-count">{{ t.count }}</span>
     </li>

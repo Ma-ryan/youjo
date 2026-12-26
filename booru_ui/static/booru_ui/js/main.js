@@ -874,20 +874,39 @@
       });
     }
 
-    function buildRelatedList(title, tags) {
+    function buildRelatedList(title, tags, options) {
+      var opts = options || {};
       var col = document.createElement("div");
       col.className = "tag-column";
       var h = document.createElement("h6");
       h.textContent = title.replace(/_/g, " ");
+      if (opts.addAll && tags.length) {
+        h.appendChild(document.createTextNode(" ("));
+        var addAllLink = document.createElement("a");
+        addAllLink.href = "#";
+        addAllLink.className = "js-related_tags--add_all";
+        addAllLink.textContent = "add all";
+        h.appendChild(addAllLink);
+        h.appendChild(document.createTextNode(")"));
+      }
       col.appendChild(h);
       var ul = document.createElement("ul");
-      tags.slice().sort().forEach(function (tag) {
+      var list = opts.preserveOrder ? tags.slice() : tags.slice().sort();
+      list.forEach(function (entry) {
+        var tag = typeof entry === "string" ? entry : entry.name;
+        if (!tag) return;
         var a = document.createElement("a");
         a.textContent = tag.replace(/_/g, " ");
         a.href = "/?tags=" + encodeURIComponent(tag);
         a.setAttribute("data-tag", tag);
         a.className = "js-related_tags--tag_link";
+        if (typeof entry !== "string" && entry.score != null) {
+          a.title = Math.round(entry.score * 100) + "% confidence";
+        }
         var li = document.createElement("li");
+        if (typeof entry !== "string" && entry.tag_type) {
+          li.className = "tag-type-" + entry.tag_type;
+        }
         li.appendChild(a);
         ul.appendChild(li);
       });
@@ -895,7 +914,7 @@
       return col;
     }
 
-    function refreshRelatedList(extra) {
+    function refreshRelatedList(extra, extraOpts) {
       relatedTarget.innerHTML = "";
       var added = false;
       if (myTags().length) { relatedTarget.appendChild(buildRelatedList("My Tags", myTags())); added = true; }
@@ -903,7 +922,9 @@
       if (extra) {
         Object.keys(extra).forEach(function (title) {
           if (extra[title] && extra[title].length) {
-            relatedTarget.appendChild(buildRelatedList(title, extra[title]));
+            relatedTarget.appendChild(
+              buildRelatedList(title, extra[title], extraOpts && extraOpts[title])
+            );
             added = true;
           }
         });
@@ -912,8 +933,129 @@
       relatedHighlightList();
     }
 
-    function fetchStart() {
-      relatedTarget.innerHTML = "<em>Fetching...</em>";
+    function fetchStart(message) {
+      relatedTarget.innerHTML = "";
+      var em = document.createElement("em");
+      em.textContent = message || "Fetching...";
+      relatedTarget.appendChild(em);
+    }
+
+    function downscaleImageForTagger(file, maxDim) {
+      return new Promise(function (resolve) {
+        if (!file || typeof URL === "undefined" || !URL.createObjectURL) {
+          resolve(file);
+          return;
+        }
+        var objUrl = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var w = img.naturalWidth || 0;
+            var h = img.naturalHeight || 0;
+            if (!w || !h) {
+              URL.revokeObjectURL(objUrl);
+              resolve(file);
+              return;
+            }
+            var scale = Math.min(1, maxDim / Math.max(w, h));
+            var tw = Math.max(1, Math.round(w * scale));
+            var th = Math.max(1, Math.round(h * scale));
+            var canvas = document.createElement("canvas");
+            canvas.width = tw;
+            canvas.height = th;
+            var ctx = canvas.getContext("2d");
+            if (!ctx || !canvas.toBlob) {
+              URL.revokeObjectURL(objUrl);
+              resolve(file);
+              return;
+            }
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, tw, th);
+            ctx.drawImage(img, 0, 0, tw, th);
+            canvas.toBlob(function (blob) {
+              URL.revokeObjectURL(objUrl);
+              resolve(blob || file);
+            }, "image/jpeg", 0.9);
+          } catch (_err) {
+            URL.revokeObjectURL(objUrl);
+            resolve(file);
+          }
+        };
+        img.onerror = function () {
+          URL.revokeObjectURL(objUrl);
+          resolve(file);
+        };
+        img.src = objUrl;
+      });
+    }
+
+    function runAutoTag(triggerEl, headers) {
+      var postId = triggerEl.getAttribute("data-post-id");
+      var submitFormData = function (fd) {
+        fetchStart("Suggesting tags...");
+        fetch("/tag/suggest.json", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: headers,
+          body: fd
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (data) {
+            if (!r.ok || !data.success) {
+              throw new Error(data.reason || ("Auto-tagger error (HTTP " + r.status + ")"));
+            }
+            return data;
+          });
+        }).then(function (data) {
+          var tags = data.tags || [];
+          if (!tags.length) {
+            blNotice("No tags matched the current confidence threshold.");
+            refreshRelatedList();
+            return;
+          }
+          refreshRelatedList(
+            { "Suggested Tags": tags },
+            { "Suggested Tags": { preserveOrder: true, addAll: true } }
+          );
+        }).catch(function (err) {
+          blNotice(err && err.message ? err.message : "Could not fetch tag suggestions.");
+          refreshRelatedList();
+        });
+      };
+
+      if (postId) {
+        var fdPost = new FormData();
+        fdPost.append("post_id", postId);
+        submitFormData(fdPost);
+        return;
+      }
+
+      var fileEl = document.getElementById("file");
+      var chosen = fileEl && fileEl.files && fileEl.files[0];
+      if (chosen) {
+        if ((chosen.type && /^video\//i.test(chosen.type)) || /\.(mp4|webm|mkv|mov)$/i.test(chosen.name || "")) {
+          blNotice("Auto-tagging is only supported for images.");
+          return;
+        }
+        fetchStart("Preparing image...");
+        downscaleImageForTagger(chosen, 512).then(function (blob) {
+          var fdFile = new FormData();
+          var fname = blob === chosen ? (chosen.name || "upload.jpg") : "upload.jpg";
+          fdFile.append("file", blob, fname);
+          submitFormData(fdFile);
+        });
+        return;
+      }
+
+      var srcEl = document.getElementById("source") || document.getElementById("post_source");
+      var src = (srcEl && srcEl.value) ? srcEl.value.trim() : "";
+      if (src.length && /^https?:\/\//i.test(src)) {
+        var fdUrl = new FormData();
+        fdUrl.append("url", src);
+        submitFormData(fdUrl);
+        return;
+      }
+
+      blNotice("Select an image file or enter a source URL first.");
     }
 
     function relatedGetTags() {
@@ -935,6 +1077,10 @@
       var tags = relatedParseTags(relatedGetTags());
       var type = e.currentTarget.getAttribute("data-type");
       var headers = { "X-CSRFToken": getCookie("csrftoken") || "" };
+      if (type === "auto-tag") {
+        runAutoTag(e.currentTarget, headers);
+        return;
+      }
       if (type === "artist-url") {
         var srcEl = document.getElementById("post_source") || document.getElementById("source");
         var src = (srcEl && srcEl.value) ? srcEl.value.trim() : "";
@@ -988,9 +1134,32 @@
     }
 
     function relatedToggleTag(e) {
-      e.preventDefault();
+      var addAll = e.target.closest ? e.target.closest("a.js-related_tags--add_all") : null;
+      if (addAll) {
+        e.preventDefault();
+        var col = addAll.closest(".tag-column");
+        if (!col) return;
+        var currentVal = relatedSource.value;
+        var existing = currentVal.trim() ? currentVal.trim().split(/\s+/) : [];
+        var seen = {};
+        existing.forEach(function (t) { seen[t] = true; });
+        $$("a.js-related_tags--tag_link", col).forEach(function (a) {
+          var t = a.getAttribute("data-tag") || a.textContent.replace(/\s/g, "_");
+          if (t && !seen[t]) {
+            seen[t] = true;
+            existing.push(t);
+          }
+        });
+        var joined = existing.length ? existing.join(" ") + " " : "";
+        relatedSource.value = joined;
+        relatedSource.selectionStart = joined.length;
+        relatedHighlightList();
+        relatedSource.focus();
+        return;
+      }
       var anchor = e.target.closest ? e.target.closest("a.js-related_tags--tag_link") : null;
       if (!anchor) return;
+      e.preventDefault();
       var tagName = anchor.getAttribute("data-tag") || anchor.textContent.replace(/\s/g, "_");
       var currentTags = relatedSource.value;
       var jumpToEnd = relatedSource.selectionStart === currentTags.length;

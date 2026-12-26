@@ -68,7 +68,7 @@
           <a href="/?tags={{ t.name|urlencode }}">{{ t.name }}</a>
         </td>
         <td>{{ t.tag_type|tag_type_name }}{% if t.ambiguous %}, ambiguous{% endif %}</td>
-        <td width="60px">{% if is_member %}<a href="/tag/{{ t.name|urlencode }}/edit/">Edit</a>{% endif %}</td>
+        <td width="60px">{% if is_member %}{% if "/" in t.name %}<a href="/tag/edit/?name={{ t.name|urlencode:'' }}">Edit</a>{% else %}<a href="/tag/{{ t.name|urlencode }}/edit/">Edit</a>{% endif %}{% endif %}</td>
         <td width="60px"><a href="/history/?search=tag:{{ t.id }}">History</a></td>
       </tr>
       {% empty %}

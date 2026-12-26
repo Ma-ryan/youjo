@@ -117,6 +117,7 @@ urlpatterns = [
     # declared BEFORE the tag/<str:name>/ catch-all
     path("tag/related.json", views.tag_related, name="tag-related-json"),
     path("tag/related/", views.tag_related, name="tag-related"),
+    path("tag/suggest.json", views.tag_suggest, name="tag-suggest-json"),
     path(
         "tag/autocomplete_name/",
         views.tag_autocomplete_name,
@@ -130,10 +131,11 @@ urlpatterns = [
     path("tag/edit/", views.tag_edit_standalone, name="tag-edit-standalone"),
     # tag detail (Moebooru TagController#show/edit/update; name-centric
     # URLs instead of DB ids — declared AFTER the /tag/alias/ +
-    # /tag/implication/ literals so those keep matching first)
-    path("tag/<str:name>/", views.tag_show, name="tag-show"),
-    path("tag/<str:name>/edit/", views.tag_edit, name="tag-edit"),
-    path("tag/<str:name>/update/", views.tag_update, name="tag-update"),
+    # /tag/implication/ literals so those keep matching first, and using
+    # <path:name> so tags containing '/' like fate/grand_order match).
+    path("tag/<path:name>/edit/", views.tag_edit, name="tag-edit"),
+    path("tag/<path:name>/update/", views.tag_update, name="tag-update"),
+    path("tag/<path:name>/", views.tag_show, name="tag-show"),
     path("upload/", views.upload, name="upload"),
     # batch uploads (Moebooru BatchController, contributor+)
     path("batch/", views.batch_index, name="batch-index"),
@@ -380,6 +382,7 @@ urlpatterns = [
     path("admin/index/", views.admin_index, name="admin-index-alt"),
     path("admin/edit_user/", views.admin_edit_user, name="admin-edit-user"),
     path("admin/reset_password/", views.admin_reset_password, name="admin-reset-password"),
+    path("admin/settings/", views.admin_settings, name="admin-settings"),
     # Moebooru post#browse — the fullscreen single-post browser; the
     # canonical path is /post/browse/ (Moebooru: get "post/browse"),
     # with /browse/ kept as the short alias the site links use.

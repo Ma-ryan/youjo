@@ -360,8 +360,8 @@ def test_post_detail_structure(client, seed_posts):
     under_tag = next((t for t in post.tag_list if "_" in t), None)
     if under_tag is not None:
         assert f'<a href="/?tags={under_tag}">{under_tag.replace("_", " ")}</a>' in html
-    # anonymous: no +/– quick-search links (privileged only)
-    assert "no-browser-link" not in html
+    # +/– quick-search links are shown to all users (including anonymous/members)
+    assert 'class="no-browser-link"' in html
     # image + Edit | Respond footer (post/show_partials)
     assert 'id="image"' in html
     assert 'class="image-footer"' in html

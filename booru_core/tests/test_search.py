@@ -105,14 +105,32 @@ def test_tags_are_normalized_to_lowercase():
 
 
 def test_special_chars_normalized_same_as_ingest():
-    """Searching must normalize exactly like services.parse_tag_input does:
-    `fate/stay_night` → fate_stay_night (the stored form)."""
+    """Full Moebooru tag syntax: punctuation like `/`, `()`, `:`, `'`, `-`,
+    and emoticons are preserved verbatim while whitespace, leading `-`/`~`,
+    and backticks are normalized identically on ingest and search."""
     from booru_core.models import normalize_tag
 
-    for raw in ("fate/stay_night", "Miku&Rin", "a--b", "  spaced  "):
+    for raw in (
+        "fate/stay_night",
+        "Photoshop_(Medium)",
+        "Girls'_Frontline",
+        "t-shirt",
+        "re:zero_kara_hajimeru_isekai_seikatsu",
+        ":D",
+        ":3",
+        "^_^",
+        "  spaced  ",
+    ):
         sq = SearchQuery.parse(raw)
         assert sq.required == [normalize_tag(raw)], raw
         assert all("*" not in t for t in sq.required)
+    assert normalize_tag("Photoshop_(Medium)") == "photoshop_(medium)"
+    assert normalize_tag("Fate/Grand_Order") == "fate/grand_order"
+    assert normalize_tag(":D") == ":d"
+    assert normalize_tag("foo`bar") == "foobar"
+    assert normalize_tag("---abc") == "abc"
+    assert SearchQuery.parse("-:d ~:3").excluded == [":d"]
+    assert SearchQuery.parse("-:d ~:3").optional == [":3"]
 
 
 # ---------------------------------------------------------------------------
@@ -386,14 +404,16 @@ def test_status_valid_and_invalid():
         SearchQuery.parse("status:banana")
 
 
-def test_unknown_parameter_rejected():
-    with pytest.raises(SearchError):
-        SearchQuery.parse("bogus:1")
-    # a bare word (even one that looks like a param name) is a tag
+def test_unknown_colon_tokens_treated_as_literal_tags():
+    """Moebooru parity (Tag.parse_query): unknown prefixes with ':' fall
+    through as literal tags so tags like `re:zero`, `rem_(re:zero)`, `:p`,
+    and `fire_emblem:_three_houses` are searchable."""
+    assert SearchQuery.parse("re:zero_kara_hajimeru_isekai_seikatsu").required == [
+        "re:zero_kara_hajimeru_isekai_seikatsu"
+    ]
+    assert SearchQuery.parse(":p :d :3").required == [":p", ":d", ":3"]
     assert SearchQuery.parse("width").required == ["width"]
-    # but a param-like token with an unknown key is an error
-    with pytest.raises(SearchError):
-        SearchQuery.parse("unknown:")
+    assert SearchQuery.parse("bogus:1").required == ["bogus:1"]
 
 
 def test_deleted_metatag():
@@ -664,7 +684,7 @@ def test_wildcard_prefix_parse():
 
 def test_wildcard_middle_parse():
     sq = SearchQuery.parse("Fate/Stay*Night")
-    assert sq.wildcard_include == ["fate_stay*night"]
+    assert sq.wildcard_include == ["fate/stay*night"]
 
 
 def test_wildcard_exclude_parse():
@@ -702,13 +722,12 @@ def test_wildcard_boundary_underscores_are_literal():
     assert sq.wildcard_include == ["*_a_*"]
 
 
-def test_wildcard_seam_underscores_collapse_like_stored_tags():
-    # special chars adjacent to a seam merge with the wildcard, so
-    # `fate/*/x` still matches a tag stored as `fate_x`
+def test_wildcard_preserves_moebooru_punctuation():
     from booru_core.search import _normalize_pattern
 
-    assert _normalize_pattern("fate/*/x") == "fate*x"
-    assert _normalize_pattern("Fate/Stay*Night") == "fate_stay*night"
+    assert _normalize_pattern("fate/*") == "fate/*"
+    assert _normalize_pattern("Fate/Stay*Night") == "fate/stay*night"
+    assert _normalize_pattern("*_(fate)") == "*_(fate)"
     assert _normalize_pattern("*") == "*"
 
 
@@ -796,16 +815,19 @@ def test_wildcard_suffix_underscore_is_strict(db):
 
 
 @pytest.mark.django_db
-def test_wildcard_seam_matches_stored_form(db):
-    """`fate/*/x` resolves to a pattern that matches stored `fate_x`."""
+def test_wildcard_matches_moebooru_punctuated_tags(db):
+    """`fate/*` and `*_(fate)` match stored Moebooru-syntax tags verbatim."""
     from booru_core.models import Post, Tag
 
-    Tag.objects.update_or_create(name="fate_x")
+    for n in ("fate/grand_order", "artoria_pendragon_(fate)"):
+        Tag.objects.update_or_create(name=n)
     Post.objects.create(width=10, height=10, file_size=1, md5="g1" + "0" * 30,
-                        file_ext="jpg", cached_tags="fate_x",
-                        tag_array=["fate_x"])
+                        file_ext="jpg",
+                        cached_tags="artoria_pendragon_(fate) fate/grand_order",
+                        tag_array=["artoria_pendragon_(fate)", "fate/grand_order"])
 
-    assert SearchQuery.parse("fate/*/x").apply(Post.objects.all()).count() == 1
+    assert SearchQuery.parse("fate/*").apply(Post.objects.all()).count() == 1
+    assert SearchQuery.parse("*_(fate)").apply(Post.objects.all()).count() == 1
 
 
 @pytest.mark.django_db
@@ -1131,7 +1153,7 @@ def test_subscription_multi_form_resolves_aliases(db):
         name="miku_alias", dest="hatsune_miku", is_pending=False
     )
     TagSubscription.objects.create(
-        user=user, name="by_alias", tag_query="miku-alias")  # normalizes to miku_alias
+        user=user, name="by_alias", tag_query="MIKU_ALIAS")  # case-normalized to miku_alias
     TagSubscription.objects.create(
         user=user, name="plain", tag_query="meiko")
 

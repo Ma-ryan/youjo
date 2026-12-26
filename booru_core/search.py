@@ -360,14 +360,17 @@ class SearchQuery:
                 sq.filters.append(Q(rating=token))
                 continue
 
-            # 2. Metatags (key may itself start with '-', e.g. -rating:e)
+            # 2. Metatags (key may itself start with '-', e.g. -rating:e).
+            # Moebooru parity (Tag.parse_query): only recognised metatag keys
+            # are handled as parameters; unknown prefixes such as `:p`, `:d`,
+            # `re:zero_kara_hajimeru_isekai_seikatsu`, or `rem_(re:zero)` fall
+            # through as normal tags (or -excluded / ~optional / *wildcard).
             if ":" in token:
                 key, _, value = token.partition(":")
                 handler = _HANDLERS.get(key)
-                if handler is None:
-                    raise SearchError(f"unknown query parameter: {key!r}")
-                handler(sq, key, value.strip())
-                continue
+                if handler is not None:
+                    handler(sq, key, value.strip())
+                    continue
 
             # 3. Exclusions
             if token.startswith("-") and len(token) > 1:
@@ -584,54 +587,17 @@ class SearchQuery:
         )
 
 
-def _clean_pattern_segment(raw: str, *, drop_head: bool, drop_tail: bool) -> str:
-    """Clean one wildcard segment (the part between two ``*`` seams).
-
-    Special-character runs collapse to ``_`` exactly like stored tags, but
-    a collapsed underscore **adjacent to a wildcard seam** is dropped when
-    it was *derived* from special characters — in a stored tag the separator
-    can be shared with the wildcard (``fate/*/x`` → ``fate_*x``, so
-    ``fate/x`` stored as ``fate_x`` still matches). Underscores the user
-    typed literally are always kept (``*_hair`` stays ``*_hair``).
-    """
-    s = raw.strip().lower()
-    out: list[str] = []
-    run_start: int | None = None  # start of the current special-char run
-    for i, ch in enumerate(s):
-        if ch.isalnum() or ch == "_":
-            if run_start is not None:
-                # a run starting at the segment head collapses into a
-                # droppable seam; a run ending at the tail is handled after
-                # the loop (a mid-loop run always ends before len(s))
-                if not (run_start == 0 and drop_head):
-                    out.append("_")
-                run_start = None
-            out.append(ch)
-        elif run_start is None:
-            run_start = i
-    if run_start is not None and not drop_tail:
-        out.append("_")  # trailing special run, not on a dropped seam
-    return "".join(out)
-
-
 def _normalize_pattern(raw: str) -> str:
-    """Normalize a wildcard pattern, keeping ``*``.
+    """Normalize a wildcard pattern under Moebooru tag syntax, keeping ``*``.
 
-    Each segment split on ``*`` is cleaned per :func:`_clean_pattern_segment`
-    with seam-adjacent derived underscores dropped, so ``*_hair`` stays
-    ``*_hair`` (LIKE ``%\\_hair``, strict suffix) while ``fate/*/x`` becomes
-    ``fate_*x`` (still matching stored ``fate_x``).
+    Lowercases, collapses whitespace to ``_``, strips control characters,
+    backticks, and leading ``-``/``~`` operators while preserving literal
+    tag punctuation (``/``, ``()``, ``:``, ``-``, ``'``, etc.) and ``*``.
     """
-    parts = raw.split("*")
-    pattern = "*".join(
-        _clean_pattern_segment(
-            p,
-            drop_head=(i > 0),
-            drop_tail=(i < len(parts) - 1),
-        )
-        for i, p in enumerate(parts)
-    )
-    return pattern if pattern else "*"
+    from booru_core.models import clean_tag_segment
+
+    cleaned = clean_tag_segment(raw).lstrip("-~")
+    return cleaned if cleaned else "*"
 
 
 def resolve_wildcards(patterns: list[str]) -> list[str]:

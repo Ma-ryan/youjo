@@ -37,22 +37,27 @@ from django.utils import timezone
 # every one of its deleted posts.
 _DELETED_SEEN_EPOCH = datetime(1960, 1, 1, tzinfo=dt_timezone.utc)
 
-_TAG_CLEAN_RE = re.compile(r"[^a-z0-9_]+")
+# Moebooru Tag.find_or_create_by_name: preserve Danbooru/Moebooru punctuation
+# (parentheses, colons, slashes, apostrophes, hyphens, emoticons, etc.); only
+# lowercase, turn whitespace runs into underscores, strip control characters
+# and backticks (reserved delimiter in /tag/summary.json), and strip leading
+# search-operator prefixes (- / ~).
+_TAG_FORBIDDEN_RE = re.compile(r"[\x00-\x1f\x7f`]+")
+_TAG_SPACE_RE = re.compile(r"\s+")
 
 
 def clean_tag_segment(raw: str) -> str:
-    """Lowercase + collapse runs of non-alnum characters to underscores.
-
-    Unlike :func:`normalize_tag`, boundary underscores are **kept** —
-    wildcard patterns need them: ``*_hair`` must stay ``*_hair``
-    (LIKE ``%_hair``), not collapse to ``*hair``.
-    """
-    return _TAG_CLEAN_RE.sub("_", raw.strip().lower())
+    """Lowercase, collapse whitespace to underscores, and strip control
+    characters and backticks while preserving Moebooru tag punctuation."""
+    s = _TAG_FORBIDDEN_RE.sub("", (raw or "").strip().lower())
+    return _TAG_SPACE_RE.sub("_", s)
 
 
 def normalize_tag(raw: str) -> str:
-    """Normalize a tag the way moebooru does: lowercase, underscores, alnum."""
-    return clean_tag_segment(raw).strip("_")[:128].strip("_")
+    """Normalize a tag the way Moebooru does (``Tag.find_or_create_by_name``):
+    lowercase, spaces to underscores, strip leading ``-``/``~`` operators and
+    backticks/control chars, cap at 128 characters."""
+    return clean_tag_segment(raw).lstrip("-~")[:128]
 
 
 class _ILikeLookup(BuiltinLookup):
@@ -2404,3 +2409,23 @@ class BatchUpload(models.Model):
 
     def __str__(self) -> str:
         return f"batch upload {self.id} ({self.url})"
+
+
+class SiteSetting(models.Model):
+    """Runtime key-value store for admin-configurable board settings
+    (e.g. auto-tagger enable toggle, minimum user level, rate limit).
+
+    Infrastructure URLs and secrets (such as ``TAGGER_URL`` / ``TAGGER_TOKEN``)
+    remain strictly in server environment variables so an admin web session
+    cannot retarget internal proxy requests.
+    """
+
+    key = models.CharField(max_length=64, primary_key=True)
+    value = models.TextField(blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "site_setting"
+
+    def __str__(self) -> str:
+        return f"{self.key}={self.value}"

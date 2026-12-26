@@ -282,8 +282,8 @@ def _shape_sidebar(
             "name": r["name"],
             "count": r["post_count"],
             "tag_type_name": Tag.type_name(r["tag_type"]),
-            "plus_query": quote(f"{r['name']} {search_tags}"),
-            "minus_query": quote(f"-{r['name']} {search_tags}"),
+            "plus_query": quote(f"{r['name']} {search_tags}", safe=""),
+            "minus_query": quote(f"-{r['name']} {search_tags}", safe=""),
         }
         for r in _sort_sidebar_rows(rows, count_sorting=count_sorting)
     ]
@@ -5600,6 +5600,51 @@ def admin_reset_password(request):
     return render(request, "booru_ui/admin/reset_password.html", {})
 
 
+@auth.level_required(LEVEL_ADMIN)
+def admin_settings(request):
+    """``admin#settings`` — runtime board settings (auto-tagger toggle,
+    minimum user level, and per-user rate limit)."""
+    from booru_core.site_settings import (
+        TAGGER_LEVEL_CHOICES,
+        VALID_TAGGER_LEVELS,
+        get_tagger_policy,
+        save_tagger_policy,
+    )
+
+    error = ""
+    if request.method == "POST":
+        enabled = request.POST.get("tagger_enabled") in ("1", "on", "true")
+        raw_level = (request.POST.get("tagger_min_level") or "").strip()
+        raw_rate = (request.POST.get("tagger_rate_limit") or "").strip()
+        try:
+            min_level = int(raw_level)
+        except ValueError:
+            min_level = -1
+        try:
+            rate_limit = int(raw_rate) if raw_rate else 0
+        except ValueError:
+            rate_limit = -1
+
+        if min_level not in VALID_TAGGER_LEVELS:
+            error = "Invalid minimum user level selected."
+        elif rate_limit < 0 or rate_limit > 1000:
+            error = "Rate limit must be between 0 and 1000."
+        else:
+            save_tagger_policy(
+                enabled=enabled,
+                min_level=min_level,
+                rate_limit=rate_limit,
+            )
+            return redirect("/admin/settings/?notice=Settings saved")
+
+    return render(request, "booru_ui/admin/settings.html", {
+        "policy": get_tagger_policy(),
+        "level_choices": TAGGER_LEVEL_CHOICES,
+        "notice": (request.GET.get("notice") or "").strip(),
+        "error": error,
+    })
+
+
 # ---------------------------------------------------------------------------
 # Reports (Moebooru ReportController + lib/report.rb)
 #
@@ -7081,8 +7126,11 @@ def post_detail(request, post_id: int):
         if post.source[:4] == "http":
             source_display = re.sub(r"\Ahttps?://", "", post.source)[:20] + "..."
 
+    from booru_core.site_settings import can_use_tagger
+
     return render(request, "booru_ui/post_detail.html", {
         "is_image_file": is_image_file,
+        "can_suggest_tags": can_use_tagger(user, profile),
         "always_resize_images": always_resize_images,
         "has_jpeg": post.has_jpeg,
         "can_activate": can_activate,
@@ -7965,7 +8013,6 @@ def tag_related(request):
             else:
                 result[tag] = Tag.calculate_related_by_type(tag, tag_type)
         return JsonResponse(result)
-
     # Moebooru partitions wildcards first: only the plain tags are
     # alias-resolved; bulk-fetch all Tag rows in 1 query instead of N.
     plain_tags = apply_tag_aliases([t for t in tags if "*" not in t])
@@ -7986,6 +8033,272 @@ def tag_related(request):
             .values_list("name", "post_count")[:100]
         ]
     return JsonResponse(result)
+
+
+_TAGGER_MAX_IMAGE_BYTES = 25 * 1024 * 1024
+_TAGGER_POST_CACHE_TTL = 600
+
+
+def _tagger_rate_limit_ok(user_id: int, limit: int) -> bool:
+    """Fixed 1-minute per-user counter in Django's cache (Redis in prod)."""
+    if limit <= 0:
+        return True
+    from django.core.cache import cache
+
+    bucket = int(time_mod.time() // 60)
+    key = f"youjo:tagger_rl:{user_id}:{bucket}"
+    cache.add(key, 0, timeout=65)
+    try:
+        count = cache.incr(key)
+    except ValueError:
+        count = 1
+        cache.set(key, 1, timeout=65)
+    return count <= limit
+
+
+def _read_bounded_bytes(stream, max_bytes: int) -> bytes | None:
+    """Read up to ``max_bytes`` from a binary stream; return ``None`` if exceeded."""
+    buf = bytearray()
+    while True:
+        chunk = stream.read(min(65536, max_bytes - len(buf) + 1))
+        if not chunk:
+            break
+        buf.extend(chunk)
+        if len(buf) > max_bytes:
+            return None
+    return bytes(buf)
+
+
+def _load_post_image_bytes(post: Post) -> tuple[bytes, str] | tuple[None, str]:
+    """Read a raster post's local sample (or original) bytes from ``MEDIA_ROOT``."""
+    from pathlib import Path
+
+    media_root = Path(settings.MEDIA_ROOT).resolve()
+    candidates = [p for p in (post.sample_path, post.file_path) if p]
+    for rel in candidates:
+        path = (media_root / rel).resolve()
+        if media_root not in path.parents and path != media_root:
+            continue
+        if not path.is_file():
+            continue
+        if path.stat().st_size > _TAGGER_MAX_IMAGE_BYTES:
+            return None, "Image is too large for auto-tagging."
+        return path.read_bytes(), path.name
+    return None, "Post image file is not available on disk."
+
+
+def tag_suggest(request):
+    """POST /tag/suggest.json — proxy an uploaded image, source URL, or
+    existing ``post_id`` to the configured ``youjo-tagger serve`` service.
+
+    Access policy (enabled toggle, minimum user level, per-user rate limit)
+    is resolved live from ``SiteSetting`` (/admin/settings/) with server
+    environment defaults.
+    """
+    if request.method != "POST":
+        return HttpResponse(status=405)
+
+    from django.core.cache import cache
+
+    from booru_core.site_settings import can_use_tagger, get_tagger_policy
+    from booru_core.tagger_client import TaggerClientError, evaluate_image
+
+    policy = get_tagger_policy()
+    if not policy.is_active:
+        return JsonResponse(
+            {"success": False, "reason": "Auto-tagger is disabled."},
+            status=403,
+        )
+
+    user = request.user
+    if not user.is_authenticated:
+        return JsonResponse(
+            {"success": False, "reason": "Login required."},
+            status=401,
+        )
+
+    profile = auth.get_profile(user)
+    if not can_use_tagger(user, profile, policy=policy):
+        return JsonResponse(
+            {"success": False, "reason": "You do not have permission to use tag suggestions."},
+            status=403,
+        )
+
+    if not profile.is_mod_or_higher():
+        if not _tagger_rate_limit_ok(user.id, policy.rate_limit):
+            return JsonResponse(
+                {
+                    "success": False,
+                    "reason": f"Rate limit exceeded ({policy.rate_limit}/min). Please wait a moment.",
+                },
+                status=429,
+            )
+
+    raw_post_id = (request.POST.get("post_id") or "").strip()
+    uploaded = request.FILES.get("file")
+    source_url = (request.POST.get("url") or "").strip()
+
+    upstream: dict | None = None
+    post_cache_key: str | None = None
+    image_bytes: bytes | None = None
+    filename = "image.jpg"
+    content_type = "application/octet-stream"
+
+    if raw_post_id:
+        try:
+            pid = int(raw_post_id)
+            if pid <= 0:
+                raise ValueError
+        except ValueError:
+            return JsonResponse({"success": False, "reason": "Invalid post_id."}, status=400)
+
+        post = Post.objects.filter(id=pid).first()
+        if post is None:
+            return JsonResponse({"success": False, "reason": "Post not found."}, status=404)
+        if post.status == Post.STATUS_DELETED and not profile.is_mod_or_higher():
+            return JsonResponse({"success": False, "reason": "Post is deleted."}, status=422)
+        if post.file_ext.lower() in ("mp4", "webm"):
+            return JsonResponse(
+                {"success": False, "reason": "Auto-tagging is not supported for video posts."},
+                status=400,
+            )
+
+        post_cache_key = f"youjo:tagger_post:{post.id}"
+        upstream = cache.get(post_cache_key)
+        if upstream is None:
+            image_bytes, fname_or_err = _load_post_image_bytes(post)
+            if image_bytes is None:
+                return JsonResponse({"success": False, "reason": fname_or_err}, status=404)
+            filename = fname_or_err
+    elif uploaded is not None:
+        if uploaded.size is not None and uploaded.size > _TAGGER_MAX_IMAGE_BYTES:
+            return JsonResponse(
+                {"success": False, "reason": "Image is too large for auto-tagging."},
+                status=413,
+            )
+        image_bytes = _read_bounded_bytes(uploaded, _TAGGER_MAX_IMAGE_BYTES)
+        if image_bytes is None:
+            return JsonResponse(
+                {"success": False, "reason": "Image is too large for auto-tagging."},
+                status=413,
+            )
+        if not image_bytes:
+            return JsonResponse({"success": False, "reason": "Uploaded file is empty."}, status=400)
+        filename = uploaded.name or "upload.jpg"
+        content_type = uploaded.content_type or "application/octet-stream"
+    elif source_url:
+        if not source_url.lower().startswith(("http://", "https://")):
+            return JsonResponse(
+                {"success": False, "reason": "Source URL must start with http:// or https://."},
+                status=400,
+            )
+        from booru_media.download import SourceDownloadError, download_to_tempfile
+
+        tmp_path = None
+        try:
+            tmp_path = download_to_tempfile(source_url)
+            if os.path.getsize(tmp_path) > _TAGGER_MAX_IMAGE_BYTES:
+                return JsonResponse(
+                    {"success": False, "reason": "Image is too large for auto-tagging."},
+                    status=413,
+                )
+            with open(tmp_path, "rb") as fh:
+                image_bytes = fh.read(_TAGGER_MAX_IMAGE_BYTES + 1)
+            if len(image_bytes) > _TAGGER_MAX_IMAGE_BYTES:
+                return JsonResponse(
+                    {"success": False, "reason": "Image is too large for auto-tagging."},
+                    status=413,
+                )
+            if not image_bytes:
+                return JsonResponse(
+                    {"success": False, "reason": "Downloaded file is empty."},
+                    status=400,
+                )
+            filename = os.path.basename(source_url.split("?", 1)[0]) or "source.jpg"
+        except SourceDownloadError as exc:
+            return JsonResponse(
+                {"success": False, "reason": f"Could not fetch source URL: {exc}"},
+                status=400,
+            )
+        finally:
+            if tmp_path and os.path.exists(tmp_path):
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
+    else:
+        return JsonResponse(
+            {"success": False, "reason": "Select an image file or enter a source URL first."},
+            status=400,
+        )
+
+    if upstream is None:
+        try:
+            upstream = evaluate_image(
+                image_bytes,
+                policy=policy,
+                filename=filename,
+                content_type=content_type,
+            )
+        except TaggerClientError as exc:
+            return JsonResponse({"success": False, "reason": str(exc)}, status=exc.status)
+        if post_cache_key is not None:
+            cache.set(post_cache_key, upstream, _TAGGER_POST_CACHE_TTL)
+
+    raw_scores: dict[str, float] = {}
+    for raw_name, raw_score in (upstream.get("tags") or {}).items():
+        norm = normalize_tag(str(raw_name))
+        if not norm:
+            continue
+        try:
+            score = round(float(raw_score), 4)
+        except (TypeError, ValueError):
+            continue
+        prev = raw_scores.get(norm)
+        if prev is None or score > prev:
+            raw_scores[norm] = score
+
+    # Resolve approved aliases so suggestions match canonical board tags.
+    canonical_scores: dict[str, float] = {}
+    if raw_scores:
+        names_list = list(raw_scores.keys())
+        aliased_list = apply_tag_aliases(names_list)
+        for orig, dest in zip(names_list, aliased_list):
+            score = raw_scores[orig]
+            prev = canonical_scores.get(dest)
+            if prev is None or score > prev:
+                canonical_scores[dest] = score
+
+    types_by_name = (
+        dict(
+            Tag.objects.filter(name__in=canonical_scores.keys()).values_list(
+                "name", "tag_type"
+            )
+        )
+        if canonical_scores
+        else {}
+    )
+    items = [
+        {
+            "name": name,
+            "score": score,
+            "tag_type": Tag.type_name(types_by_name.get(name, Tag.TYPE_GENERAL)),
+            "_order": _TYPE_SORT_ORDER.get(
+                types_by_name.get(name, Tag.TYPE_GENERAL), len(_TYPE_SORT_ORDER)
+            ),
+        }
+        for name, score in canonical_scores.items()
+    ]
+    items.sort(key=lambda item: (item["_order"], item["name"]))
+    for item in items:
+        item.pop("_order", None)
+
+    return JsonResponse({
+        "success": True,
+        "tags": items,
+        "threshold": upstream.get("threshold"),
+        "elapsed_ms": upstream.get("elapsed_ms"),
+    })
 
 
 def tag_cloud(request):
@@ -8271,7 +8584,7 @@ def tag_list_by_id(request, tag_id: int):
     tag = Tag.objects.filter(id=tag_id).only("name").first()
     if tag is None:
         raise Http404("tag not found")
-    return redirect(f"/?tags={tag.name}")
+    return redirect(f"/?tags={quote(tag.name, safe='')}")
 
 
 def _tag_or_404(name: str) -> Tag:
@@ -8370,7 +8683,7 @@ def tag_update(request, name: str):
     """Moebooru ``tag#update`` (member) — persists type + ambiguity.
     Explicit endpoint instead of Moebooru's commit-multiplexed form."""
     if request.method != "POST":
-        return redirect(f"/tag/{normalize_tag(name)}/edit/")
+        return redirect(f"/tag/{quote(normalize_tag(name), safe='')}/edit/")
     tag = _tag_or_404(name)
     if not request.user.profile.is_member_or_higher():
         return HttpResponse("Access denied", status=403)
@@ -8965,8 +9278,11 @@ def upload(request):
         effective_post_limit = (
             profile.post_limit if profile.post_limit is not None else MEMBER_POST_LIMIT
         )
+        from booru_core.site_settings import can_use_tagger
+
         ctx = {
             "user": user,
+            "can_suggest_tags": can_use_tagger(user, profile),
             "tags_value": form.get("tags", ""),
             "source_value": form.get("source", ""),
             "rating_value": form.get("rating", "q"),

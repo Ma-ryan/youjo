@@ -314,7 +314,8 @@
                 <a href="#" data-toggle="related-tags" data-type="char">Related characters</a> |
                 <a href="#" data-toggle="related-tags" data-type="copyright">Related copyrights</a> |
                 <a href="#" data-toggle="related-tags" data-type="circle">Related circles</a>
-                | <a href="#" data-toggle="related-tags" data-type="artist-url">Find artists</a>
+                | <a href="#" data-toggle="related-tags" data-type="artist-url">Find artists</a>{% if can_suggest_tags and is_image_file %}
+                | <a href="#" data-toggle="related-tags" data-type="auto-tag" data-post-id="{{ post.id }}">Suggest tags</a>{% endif %}
                 {% endif %}
               </td>
             </tr>

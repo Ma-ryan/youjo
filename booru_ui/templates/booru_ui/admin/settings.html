@@ -1,0 +1,66 @@
+{% extends "booru_ui/base.html" %}
+{% block title %}site settings{% endblock %}
+{% block subnavbar %}{% endblock %}
+{% block content %}
+<div id="admin-settings">
+  <div class="content no-sidebar">
+    <h3>Site Settings</h3>
+    {% if notice %}<div class="status-notice">{{ notice }}</div>{% endif %}
+    {% if error %}<div class="status-notice">{{ error }}</div>{% endif %}
+
+    <form action="/admin/settings/" method="post">
+      {% csrf_token %}
+      <table class="form">
+        <tfoot>
+          <tr>
+            <td colspan="2"><button type="submit">Save</button></td>
+          </tr>
+        </tfoot>
+        <tbody>
+          <tr>
+            <th width="25%">Auto-tagger service</th>
+            <td width="75%">
+              {% if policy.is_configured %}
+              <code>{{ policy.url }}</code> (configured in server environment)
+              {% else %}
+              <em>Not configured</em> — set <code>TAGGER_URL</code> in the server environment to connect a <code>youjo-tagger serve</code> instance.
+              {% endif %}
+            </td>
+          </tr>
+          <tr>
+            <th>
+              <label class="block" for="tagger_enabled">Enable "Suggest tags"</label>
+              <p>Uncheck to disable "Suggest tags" across <code>/upload/</code> and post edit pages even when <code>TAGGER_URL</code> is configured.</p>
+            </th>
+            <td>
+              <input type="checkbox" name="tagger_enabled" id="tagger_enabled" value="1"{% if policy.enabled %} checked{% endif %}>
+            </td>
+          </tr>
+          <tr>
+            <th>
+              <label class="block" for="tagger_min_level">Who can use "Suggest tags"</label>
+              <p>Minimum non-banned user level required to request tag suggestions.</p>
+            </th>
+            <td>
+              <select name="tagger_min_level" id="tagger_min_level">
+                {% for value, label in level_choices %}
+                <option value="{{ value }}"{% if policy.min_level == value %} selected{% endif %}>{{ label }} ({{ value }})</option>
+                {% endfor %}
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <th>
+              <label class="block" for="tagger_rate_limit">Rate limit (requests / min)</label>
+              <p>Maximum suggestion requests per minute per non-moderator user (0 = unlimited).</p>
+            </th>
+            <td>
+              <input type="number" name="tagger_rate_limit" id="tagger_rate_limit" min="0" max="1000" value="{{ policy.rate_limit }}" style="width: 6em;">
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </form>
+  </div>
+</div>
+{% endblock %}

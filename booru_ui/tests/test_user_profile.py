@@ -214,9 +214,9 @@ def test_favorite_tag_add_remove_flow(client):
     assert anon.post("/user/favorite_tags/add/", {"name": "pinned_tag"}).status_code == 302
     assert FavoriteTag.objects.count() == 0
 
-    # add an existing tag
+    # add an existing tag (case and whitespace normalize to pinned_tag)
     resp = client.post(
-        "/user/favorite_tags/add/", {"name": "Pinned Tag!", "next": next_url}
+        "/user/favorite_tags/add/", {"name": "  Pinned Tag  ", "next": next_url}
     )
     assert resp.status_code == 302
     assert resp["Location"] == next_url

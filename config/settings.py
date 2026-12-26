@@ -349,3 +349,20 @@ SOURCE_URL = (
     (env("SOURCE_URL", "https://github.com/Ma-ryan/youjo") or "").strip()
     or "https://github.com/Ma-ryan/youjo"
 )
+
+# ---------------------------------------------------------------------------
+# Auto-tagger ("Suggest tags") — optional youjo-tagger microservice proxy
+# ---------------------------------------------------------------------------
+# Point TAGGER_URL at a running `youjo-tagger serve` instance (e.g.
+# http://127.0.0.1:8100). Leave empty to keep "Suggest tags" disabled.
+# URL and token remain strictly in server env (never editable from web UI)
+# so even a compromised admin session cannot retarget internal HTTP calls.
+TAGGER_URL = (env("TAGGER_URL", "") or "").strip().rstrip("/")
+TAGGER_TOKEN = (env("TAGGER_TOKEN", "") or "").strip()
+TAGGER_TIMEOUT = max(1.0, float(env("TAGGER_TIMEOUT", "15") or "15"))
+# Defaults when no override is saved in /admin/settings/:
+# enabled whenever TAGGER_URL is set, accessible to all logged-in non-banned
+# members (LEVEL_MEMBER = 20), 15 requests/minute per non-mod user.
+TAGGER_ENABLED = env("TAGGER_ENABLED", "1") not in ("0", "false", "no", "")
+TAGGER_MIN_LEVEL = int(env("TAGGER_MIN_LEVEL", "20") or "20")
+TAGGER_RATE_LIMIT = max(0, int(env("TAGGER_RATE_LIMIT", "15") or "15"))

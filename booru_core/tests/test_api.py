@@ -257,7 +257,7 @@ def test_offset_pagination_pages_disjoint(client, seed_posts):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("tags", [
-    "width:abc", "bogus:1", "rating:zz", "order:nope", "md5:xyz", "page:1",
+    "width:abc", "rating:zz", "order:nope", "md5:xyz", "id:nope", "score:xx",
 ])
 def test_invalid_query_returns_400(client, seed_posts, tags):
     resp = client.get("/post/index.json", {"tags": tags})
