@@ -305,6 +305,7 @@ Use [deploy/nginx.conf.example](deploy/nginx.conf.example) as a starting templat
 | `SECRET_KEY` | *(required when `DEBUG=0`)* | Django cryptographic signing key |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated permitted `Host` headers |
 | `SITE_HOST` | `""` | Canonical base URL for links inside outbound emails (prevents Host-header spoofing) |
+| `SOURCE_URL` | `https://github.com/Ma-ryan/youjo` | Source-code link shown in the global footer, `/more`, `/help/api`, and `/post/browse/` (AGPL-3.0 §13; override for modified forks) |
 | `DATABASE_URL` | `postgres://booru:booru_pass@localhost:5432/booru_db` | PostgreSQL connection URI (`sslmode` / `connect_timeout` supported) |
 | `DB_POOL` / `DB_POOL_{MIN,MAX}_SIZE` | `1` / `2` / `16` | `psycopg_pool` connection pool sizing per worker |
 | `REDIS_URL` | `redis://127.0.0.1:6379/1` | Shared Redis cache & `cached_db` sessions (`none` for `LocMemCache`) |

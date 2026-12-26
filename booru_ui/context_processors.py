@@ -155,8 +155,17 @@ def moebooru_context(request) -> dict:
 
     not_banned = bool(profile is not None and profile.active_ban is None)
 
+    from django.conf import settings as dj_settings
+
+    raw_source_url = (getattr(dj_settings, "SOURCE_URL", "") or "").strip()
+    if raw_source_url.lower().startswith(("http://", "https://")):
+        source_url = raw_source_url
+    else:
+        source_url = "https://github.com/Ma-ryan/youjo"
+
     return {
         "app_name": APP_NAME,
+        "source_url": source_url,
         "active_menu": active,
         "action_name": action,
         "title_tags": title_tags,

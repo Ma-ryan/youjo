@@ -176,3 +176,22 @@ def test_all_internal_links_resolve_logged_in(client):
     _make_user("moreCrawl", LEVEL_ADMIN)
     client.login(username="moreCrawl", password="pw12345!")
     _crawl(client, "moreCrawl")
+
+
+def test_source_url_prominent_across_pages_and_configurable(client, settings):
+    default_url = "https://github.com/Ma-ryan/youjo"
+    for path in ("/", "/static/more/", "/help/api", "/post/browse/"):
+        body = client.get(path).content.decode()
+        assert f'href="{default_url}"' in body, f"missing default source link on {path}"
+
+    custom_url = "https://git.example.org/fork/youjo"
+    settings.SOURCE_URL = custom_url
+    for path in ("/", "/static/more/", "/help/api", "/post/browse/"):
+        body = client.get(path).content.decode()
+        assert f'href="{custom_url}"' in body, f"missing overridden source link on {path}"
+
+    # Non-http(s) scheme falls back safely to the default repository URL
+    settings.SOURCE_URL = "javascript:alert(1)"
+    body = client.get("/").content.decode()
+    assert "javascript:alert(1)" not in body
+    assert f'href="{default_url}"' in body

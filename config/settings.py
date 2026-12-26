@@ -341,3 +341,11 @@ DEFAULT_FROM_EMAIL = env("EMAIL_FROM", "youjo@localhost")
 #: Absolute base used to build links inside e-mail bodies (Moebooru
 # CONFIG["server_host"]); defaults to the request host at send time.
 SITE_HOST = env("SITE_HOST", "")
+
+#: Canonical source-code URL surfaced in the global footer, /more, /help/api,
+#: and /post/browse/ (AGPL-3.0 §13 Corresponding Source offer). Modified
+#: deployments should set SOURCE_URL to their own modified source repository.
+SOURCE_URL = (
+    (env("SOURCE_URL", "https://github.com/Ma-ryan/youjo") or "").strip()
+    or "https://github.com/Ma-ryan/youjo"
+)
